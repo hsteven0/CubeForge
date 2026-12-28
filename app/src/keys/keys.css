@@ -1,0 +1,263 @@
+.key-map {
+  --cap-width: 43px;
+  --shift: 13px;
+  display: grid;
+  gap: 5px;
+}
+
+.key-map > div {
+  display: flex;
+  gap: 5px;
+}
+
+.key-map .row-1 {
+  padding-left: var(--shift);
+}
+
+.key-map .row-2 {
+  padding-left: calc(2 * var(--shift));
+}
+
+.cap {
+  width: var(--cap-width);
+  height: 46px;
+  border-radius: var(--round-tab);
+  background: var(--picker-row);
+  padding: 4px 5px 3px 6px;
+  position: relative;
+  font-size: var(--text-11);
+  color: var(--muted);
+  line-height: 1.1;
+  flex: none;
+}
+
+.cap b {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-15-5);
+  font-weight: 700;
+  margin-top: 5px;
+}
+
+.cap i {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  box-shadow: var(--swatch-ring);
+}
+
+.cap.free {
+  background: var(--cap-free);
+}
+
+.cap.hit,
+.cap.hit b {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button.keyboard.on {
+  color: var(--accent-text);
+}
+
+.keyboard-menu .toggle {
+  font-size: var(--text-16);
+  font-weight: 700;
+}
+
+.keyboard-menu .toggle small {
+  font-weight: 400;
+}
+
+.keyboard-menu .map {
+  margin: 12px 0;
+}
+
+.keyboard-menu .map.off {
+  opacity: 0.45;
+}
+
+.keyboard-menu .bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.popup.keyboard-menu .about.last {
+  margin: 0;
+}
+
+/* The guide that floats over the page */
+.key-guide {
+  position: fixed;
+  z-index: 40;
+  width: 324px;
+  transform-origin: 0 0;
+  background: var(--popup);
+  border: 1px solid var(--popup-line);
+  border-radius: var(--round-panel);
+  padding: 8px 12px 10px;
+  box-shadow: var(--popup-shadow);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.key-guide:has(.grip:hover) {
+  border-color: var(--grip);
+}
+
+.key-guide.moving {
+  cursor: grabbing;
+  border-color: var(--accent-text);
+}
+
+.key-guide header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+
+.key-guide header .toggle {
+  width: auto;
+  padding: 4px;
+  margin-left: auto;
+}
+
+.key-guide header .icon-button {
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-17);
+  background: none;
+  color: var(--muted);
+}
+
+.key-guide header .icon-button:hover {
+  background: var(--raised-hover);
+  color: var(--ink);
+}
+
+.key-guide .key-map {
+  --cap-width: 24px;
+  --shift: 5px;
+  gap: 3px;
+}
+
+.key-guide .key-map > div {
+  gap: 2.5px;
+}
+
+.key-guide .cap {
+  height: 35px;
+  border-radius: 5px;
+  padding: 3px 2px 2px 4px;
+  font-size: var(--text-10);
+}
+
+.key-guide .cap b {
+  font-size: var(--text-12-5);
+  font-stretch: 88%;
+  letter-spacing: -0.2px;
+  margin-top: 3px;
+}
+
+.key-guide .cap b.long {
+  font-size: var(--text-11-5);
+  font-stretch: 70%;
+  letter-spacing: -0.3px;
+  margin-left: -1px;
+}
+
+.key-guide .cap i {
+  width: 7px;
+  height: 7px;
+  right: 3px;
+  top: 4px;
+  border-radius: 2px;
+}
+
+.key-guide footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 7px;
+  font-size: var(--text-12-5);
+  color: var(--muted);
+}
+
+.key-guide footer button {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  padding: 3px 0;
+}
+
+.key-guide footer button:hover {
+  color: var(--accent-text);
+}
+
+.grip {
+  position: absolute;
+}
+
+.grip.ew {
+  width: 10px;
+  top: 12px;
+  bottom: 12px;
+  cursor: ew-resize;
+}
+
+.grip.ns {
+  height: 10px;
+  left: 12px;
+  right: 12px;
+  cursor: ns-resize;
+}
+
+.grip.nwse {
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+}
+
+.grip.nesw {
+  width: 16px;
+  height: 16px;
+  cursor: nesw-resize;
+}
+
+.grip.left {
+  left: -6px;
+}
+
+.grip.right {
+  right: -6px;
+}
+
+.grip.top {
+  top: -6px;
+}
+
+.grip.bottom {
+  bottom: -6px;
+}
+
+/* Tiles that say which key to press */
+.tiles.with-keys .tile {
+  height: 46px;
+  align-content: center;
+  line-height: 1.1;
+}
+
+.tile small {
+  font-size: var(--text-11);
+  font-weight: 600;
+  opacity: var(--key-note);
+  font-stretch: 90%;
+}

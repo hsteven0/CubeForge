@@ -1,0 +1,89 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--window);
+  color: var(--ink);
+  font: var(--text-14) / 1.4 var(--font);
+  font-size-adjust: var(--font-adjust, none);
+}
+
+/* Text that stays in Archivo whatever was chosen, so there is always a way back */
+.archivo,
+.archivo * {
+  font-family: var(--archivo);
+  font-size-adjust: none;
+}
+
+.digit {
+  display: inline-block;
+  width: var(--digit, auto);
+  text-align: center;
+  font-style: normal;
+}
+
+.replay-time .digit {
+  width: var(--digit-replay, auto);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* The bar sits in the panel's right margin, reserved whether or not it shows. */
+.scroll {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 0 5px 14px 0;
+  scrollbar-gutter: stable;
+}
+
+.scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scroll::-webkit-scrollbar-thumb {
+  background: var(--scrollbar) content-box;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

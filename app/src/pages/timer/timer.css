@@ -1,0 +1,751 @@
+/* Scramble and timer on the left, the session on the right. Shared by Solve and every Trainer. */
+
+.timer-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* While a solve runs, everything else steps back. */
+.app.timing :is(.sidebar, .header, .scramble, .side, .stage-hint, .stage-slots, .stage-tools .view, .stage-tools .keyboard:not(.on)) {
+  opacity: 0.18;
+}
+
+/* The scramble */
+
+.scramble.below {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding: 10px 16px;
+}
+
+.scramble.below + .timer-area {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+.panel.scramble {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.scramble .tiles {
+  flex: 1;
+  justify-content: center;
+}
+
+.scramble .waiting {
+  color: var(--muted);
+  line-height: 31px;
+}
+
+.tiles.tight {
+  gap: 3px;
+}
+
+.tiles.small.tight .tile {
+  min-width: 26px;
+  padding: 0 2px;
+}
+
+.line-break {
+  display: none;
+}
+
+@media (max-width: 1199px) {
+  .line-break {
+    display: block;
+    flex-basis: 100%;
+    margin-top: -4px;
+  }
+}
+
+/* On top of the cube */
+
+.panel.solving {
+  flex: 1;
+}
+
+.stage-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stage-hint > :is(svg, canvas) {
+  width: 74px;
+  height: 74px;
+  display: block;
+}
+
+.stage-hint b {
+  display: block;
+}
+
+.stage-hint .tiles {
+  margin: 5px 0;
+  max-width: 230px;
+}
+
+/* The timer */
+
+.timer-area {
+  flex: none;
+  text-align: center;
+  padding: 2px 16px 18px;
+}
+
+.timer .time {
+  font-size: var(--text-92);
+  font-weight: 750;
+  font-stretch: 108%;
+  line-height: 1.02;
+  font-family: var(--timer-font, inherit);
+  font-size-adjust: var(--timer-adjust, inherit);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer .say {
+  font-size: var(--text-16);
+  font-weight: 600;
+  min-height: 23px;
+  margin-top: 2px;
+}
+
+.timer.holding {
+  color: var(--red);
+}
+
+.timer.ready {
+  color: var(--accent-text);
+}
+
+.timer .say.good {
+  color: var(--accent-text);
+}
+
+.timer .say.bad {
+  color: var(--red);
+}
+
+.timer.running .say {
+  color: var(--muted);
+}
+
+.key {
+  display: inline-block;
+  background: var(--raised-hover);
+  border-radius: 5px;
+  padding: 1px 9px;
+  font-weight: 650;
+  font-size: var(--text-13-5);
+  color: inherit;
+}
+
+.averages {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 22px;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.averages b {
+  color: var(--ink);
+  font-weight: 650;
+  margin-left: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.averages b.good {
+  color: var(--accent-text);
+}
+
+.averages b.bad {
+  color: var(--red);
+}
+
+.averages .new-best {
+  white-space: nowrap;
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.averages .quick {
+  display: flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.averages .button {
+  min-height: 26px;
+  padding: 2px 9px;
+  font-size: var(--text-13);
+}
+
+.averages .button[aria-pressed='true'] {
+  background: var(--red);
+  color: var(--on-red);
+}
+
+/* The cross: first the inspection, on light gray, then the solve, with a border in the accent color */
+
+.timer-area {
+  position: relative;
+}
+
+.phase {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -15px;
+  font-size: var(--text-15);
+  font-weight: 650;
+}
+
+.give-up {
+  display: flex;
+  justify-content: center;
+  margin-top: 3px;
+  height: 31px;
+}
+
+.give-up .button {
+  font-size: var(--text-13);
+}
+
+.timer.inspecting .time {
+  color: var(--inspecting);
+}
+
+.timer.inspecting.soon .time {
+  color: var(--yellow);
+}
+
+.timer.inspecting.late .time,
+.timer.inspecting .say.bad {
+  color: var(--inspecting-late);
+}
+
+.app.inspecting .panel.solving {
+  background: var(--inspecting-panel);
+}
+
+.app.inspecting .key {
+  background: var(--inspecting-key);
+}
+
+.app.inspecting .stage-goal span {
+  color: var(--inspecting-about);
+}
+
+.app.running .panel.solving:has(.with-inspection) {
+  outline: 4px solid var(--accent-text);
+  outline-offset: -4px;
+}
+
+.app.running .with-inspection :is(.phase, .time) {
+  color: var(--accent-text);
+}
+
+.stage-goal {
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  z-index: 3;
+  max-width: 130px;
+  line-height: 1.35;
+}
+
+.stage-goal b {
+  display: block;
+  font-weight: 650;
+}
+
+.stage-goal span {
+  color: var(--muted);
+}
+
+/* The session */
+
+.panel.side {
+  padding: 14px 1px 0 14px;
+}
+
+.side-top {
+  flex: none;
+  padding-right: 13px;
+  margin-bottom: 12px;
+}
+
+.side-top:has(.practicing) {
+  margin-bottom: 14px;
+}
+
+.practicing {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.practicing > :last-child {
+  color: var(--muted);
+}
+
+.session-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+
+.session-head .button {
+  color: var(--ink);
+  font-size: var(--text-15);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-head span {
+  flex: none;
+}
+
+.solve-deleted {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--raised);
+  border-radius: var(--round);
+  padding: 5px 6px 5px 12px;
+  margin-bottom: 12px;
+}
+
+.no-times {
+  color: var(--muted);
+  padding: 14px 0;
+}
+
+.no-times b {
+  color: var(--ink);
+  display: block;
+  font-size: var(--text-15);
+  margin-bottom: 4px;
+}
+
+.no-times .link {
+  margin-top: 4px;
+}
+
+.stats {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats th {
+  color: var(--muted);
+  font-weight: 500;
+  text-align: right;
+  font-size: var(--text-13);
+  padding: 0 0 4px;
+}
+
+.stats td {
+  text-align: right;
+  font-weight: 650;
+  font-size: var(--text-16);
+  padding: 4px 0;
+  border-top: 1px solid var(--row-line);
+}
+
+.stats td:first-child {
+  text-align: left;
+  font-weight: 500;
+  font-size: var(--text-14);
+  color: var(--muted);
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 52px;
+  margin: 16px 0 14px;
+}
+
+.chart i {
+  flex: 1;
+  background: var(--bar);
+  border-radius: 2px 2px 0 0;
+}
+
+.chart i.best {
+  background: var(--accent);
+}
+
+.chart i.dnf {
+  height: 3px;
+  background: var(--red);
+}
+
+.solve-row {
+  display: grid;
+  grid-template-columns: minmax(34px, max-content) 1fr 1fr 1fr;
+  align-items: center;
+  width: 100%;
+  height: 32.6px;
+  padding: 0;
+  border: 0 solid var(--row-line);
+  border-top-width: 1px;
+  background: none;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.solve-row.head {
+  height: 30.2px;
+  border-top: 0;
+  font-size: var(--text-13);
+}
+
+.solve-row > * {
+  color: var(--muted);
+}
+
+.solve-row > :first-child {
+  text-align: left;
+  color: var(--faint);
+}
+
+.solve-row b {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.solve-row b.good {
+  color: var(--accent-text);
+}
+
+.solve-row b.bad {
+  color: var(--red);
+}
+
+button.solve-row:hover {
+  background: var(--row-line);
+}
+
+button.solve-row.picked {
+  background: var(--row-hover);
+}
+
+.show-all {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* One solve */
+
+.solve-details .result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.solve-details .result > :first-child {
+  color: var(--ink);
+  font-size: var(--text-30);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.solve-details .when {
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+.solve-details .tiles {
+  gap: 3px;
+  margin-bottom: 14px;
+}
+
+.solve-details .tiles .tile {
+  min-width: 26px;
+  padding: 0 2px;
+}
+
+.solve-details .line-break {
+  display: none;
+}
+
+.solve-details .search {
+  margin: 10px 0;
+}
+
+.solve-details .ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.button.delete,
+.button.delete:hover {
+  color: var(--red);
+}
+
+/* The menu of sessions */
+
+.popup.session-menu {
+  padding: 8px;
+}
+
+.session-menu > button,
+.session-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  background: none;
+  border-radius: var(--round-tile);
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.session-list {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.session-list span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-list .count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.session-list button[aria-current] {
+  font-weight: 700;
+}
+
+.session-list button[aria-current] .count {
+  font-weight: 700;
+}
+
+.session-menu > button:hover,
+.session-list button:hover {
+  background: var(--menu-hover);
+}
+
+.session-menu > button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.session-menu hr {
+  border: 0;
+  border-top: 1px solid var(--menu-line);
+  margin: 6px 0;
+}
+
+.session-menu .question {
+  padding: 8px;
+}
+
+.session-menu .question p {
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+.session-menu .question {
+  overflow-wrap: anywhere;
+}
+
+.session-menu .question p.bad {
+  color: var(--red);
+}
+
+.session-menu .question p.first {
+  margin-bottom: 4px;
+}
+
+.session-menu .question p.last {
+  margin-bottom: 0;
+}
+
+.session-menu .question .after {
+  margin-top: 12px;
+}
+
+.big-choice {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--popup-line);
+  border-radius: var(--round);
+  background: none;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 650;
+}
+
+.big-choice:hover {
+  background: var(--row-hover);
+  border-color: var(--star);
+}
+
+.big-choice small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--text-13);
+}
+
+/* Choosing cases */
+
+.picker {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 12px 12px;
+}
+
+.picker > .panel {
+  flex: 1;
+  padding: 14px 6px 0 18px;
+}
+
+.picker .segments {
+  width: 560px;
+  flex: none;
+  margin-bottom: 8px;
+}
+
+.picker .segments button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.picker section {
+  display: grid;
+  grid-template-columns: 158px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--row-line);
+}
+
+.picker section:first-child {
+  border-top: 0;
+}
+
+.picker .group {
+  padding-top: 8px;
+}
+
+.picker .group-head {
+  min-height: 26px;
+  padding: 0;
+}
+
+.picker .group-head h2 {
+  font-size: var(--text-15);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.picker .group:hover .rename {
+  opacity: 1;
+}
+
+.picker .group > .button {
+  margin: 4px 0 0 -10px;
+}
+
+.picker .patterns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pattern {
+  width: 94px;
+  border: 2px solid transparent;
+  background: none;
+  border-radius: 10px;
+  padding: 10px 0 7px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-12-5);
+  font-weight: 600;
+}
+
+.pattern svg {
+  width: 72px;
+  height: 72px;
+  display: block;
+  opacity: 0.4;
+}
+
+.pattern canvas {
+  width: 92px;
+  height: 92px;
+  margin: -10px;
+  display: block;
+  opacity: 0.4;
+}
+
+.pattern:hover {
+  background: var(--pattern-hover);
+}
+
+.pattern:hover :is(svg, canvas) {
+  opacity: 0.75;
+}
+
+.pattern[aria-pressed='true'] {
+  background: var(--raised);
+  border-color: var(--accent-text);
+  color: var(--ink);
+}
+
+.pattern[aria-pressed='true'] :is(svg, canvas) {
+  opacity: 1;
+}
+
+.stage-hint .yours {
+  color: var(--muted);
+}
+
+.solve-details .scramble-text {
+  color: var(--muted);
+  margin-bottom: 14px;
+  max-height: 120px;
+  overflow-y: auto;
+  user-select: text;
+}
+
+.session .which {
+  color: var(--muted);
+  font-size: var(--text-13);
+  margin: -4px 0 12px;
+}

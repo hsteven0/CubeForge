@@ -1,0 +1,115 @@
+/* Planner */
+
+.planner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.planner > .panel:last-child {
+  flex: 1;
+}
+
+.plan {
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.plan .case-title:last-child {
+  margin-bottom: 0;
+}
+
+.plan .start h2 {
+  line-height: inherit;
+}
+
+.plan .start p {
+  margin-top: 2px;
+}
+
+.plan .hints {
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-16);
+}
+
+/* What to solve */
+
+.cross-options section {
+  margin-bottom: 17px;
+}
+
+.cross-options p {
+  color: var(--muted);
+  font-size: var(--text-13);
+  margin: 7px 0 0;
+}
+
+.cross-options .faded > * {
+  opacity: 0.4;
+}
+
+.cross-options .faded button:disabled {
+  opacity: 1;
+  pointer-events: none;
+}
+
+.cross-options .pairs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cross-options .pairs p {
+  margin: 0 0 8px;
+}
+
+.cross-options .slots {
+  flex: none;
+  grid-template-columns: repeat(3, 38px);
+}
+
+.cross-options .slots > * {
+  width: 38px;
+  height: 38px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepper b {
+  font-size: var(--text-18);
+  min-width: 22px;
+  text-align: center;
+}
+
+.stepper span {
+  color: var(--muted);
+}
+
+/* Trainer */
+
+.side-top:has(.cross-side) {
+  margin-bottom: 12px;
+}
+
+.side-top:has(.choosing) {
+  margin-bottom: 18px;
+}
+
+.cross-side .toggle {
+  margin: 8px 2px 0;
+  width: calc(100% - 4px);
+}
+
+.cross-side.choosing .practicing > :last-child {
+  color: var(--accent-text);
+}
+
+.stage-hint .solution {
+  margin: 6px 0 9px;
+  max-width: 240px;
+}

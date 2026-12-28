@@ -1,0 +1,4 @@
+// Gives install-helper.ps1 a list of actions and prints what happened. Usage: node tools/ask-helper.ts <folder> <name> '<JSON list>'
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
+const [folder, name, list] = process.argv.slice(2); const done = join(folder, `${name}.done`); rmSync(done, { force: true }); JSON.parse(list); writeFileSync(join(folder, `${name}.new`), list); renameSync(join(folder, `${name}.new`), join(folder, `${name}.json`)); if (list === '"end"') process.exit(0);
+const end = Date.now() + 110_000; while (!existsSync(done) && Date.now() < end) await new Promise((r) => setTimeout(r, 150)); console.log(existsSync(done) ? readFileSync(done, 'utf8').replace(/\n+/g, '\n').trim() : 'FAIL  no answer in 110 s');

@@ -1,0 +1,5 @@
+// Pictures of nearly every state of the app. Usage: node tools/all-pages.ts <website folder> <picture folder> [theme] [accent] [width x height] [only names with this] [other settings, as JSON]
+import { mkdirSync } from 'node:fs'; import { visitPages } from './visit-pages.ts';
+const [folder, out, theme, accent, size = '1100x700', only, settings = '{}'] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const [width, height] = size.split('x').map(Number); const from = Date.now();
+const { failed, count } = await visitPages(folder, 4300 + Math.floor(Math.random() * 500), { theme: theme === '-' ? undefined : theme, accent: accent === '-' ? undefined : accent, width, height, settings: JSON.parse(settings) }, async (name, page) => { await page.screenshot({ path: `${out}/${name}.png`, animations: 'disabled' }); }, only ? new RegExp(only) : undefined);
+console.log(`${count} pictures in ${((Date.now() - from) / 1000).toFixed(0)} s`); failed.forEach((f) => console.log(`FAIL  ${f}`)); process.exit(0);

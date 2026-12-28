@@ -1,0 +1,23 @@
+[
+  {"number":1,"name":"Aa Perm","group":"Adjacent Corner Swap","algorithms":["x R' U R' D2 R U' R' D2 R2 x'"]},
+  {"number":2,"name":"Ab Perm","group":"Adjacent Corner Swap","algorithms":["x R2 D2 R U R' D2 R U' R x'"]},
+  {"number":3,"name":"E Perm","group":"Diagonal Corner Swap","algorithms":["x' R U' R' D R U R' D' R U R' D R U' R' D' x"]},
+  {"number":4,"name":"F Perm","group":"Adjacent Corner Swap","algorithms":["R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"]},
+  {"number":5,"name":"Ga Perm","group":"Adjacent Corner Swap","algorithms":["R2 U R' U R' U' R U' R2 U' D R' U R D'"]},
+  {"number":6,"name":"Gb Perm","group":"Adjacent Corner Swap","algorithms":["R' U' R U D' R2 U R' U R U' R U' R2 D"]},
+  {"number":7,"name":"Gc Perm","group":"Adjacent Corner Swap","algorithms":["R2 U' R U' R U R' U R2 U D' R U' R' D"]},
+  {"number":8,"name":"Gd Perm","group":"Adjacent Corner Swap","algorithms":["R U R' U' D R2 U' R U' R' U R' U R2 D'"]},
+  {"number":9,"name":"H Perm","group":"Edges Only","algorithms":["M2' U' M2' U2' M2' U' M2'"]},
+  {"number":10,"name":"Ja Perm","group":"Adjacent Corner Swap","algorithms":["x R2' F R F' R U2 r' U r U2"]},
+  {"number":11,"name":"Jb Perm","group":"Adjacent Corner Swap","algorithms":["R U R' F' R U R' U' R' F R2 U' R'"]},
+  {"number":12,"name":"Na Perm","group":"Diagonal Corner Swap","algorithms":["R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'"]},
+  {"number":13,"name":"Nb Perm","group":"Diagonal Corner Swap","algorithms":["R' U R U' R' F' U' F R U R' F R' F' R U' R"]},
+  {"number":14,"name":"Ra Perm","group":"Adjacent Corner Swap","algorithms":["R U' R' U' R U R D R' U' R D' R' U2 R'"]},
+  {"number":15,"name":"Rb Perm","group":"Adjacent Corner Swap","algorithms":["R2 F R U R U' R' F' R U2 R' U2 R"]},
+  {"number":16,"name":"T Perm","group":"Adjacent Corner Swap","algorithms":["R U R' U' R' F R2 U' R' U' R U R' F'"]},
+  {"number":17,"name":"Ua Perm","group":"Edges Only","algorithms":["y2 M2' U M U2' M' U M2' y2"]},
+  {"number":18,"name":"Ub Perm","group":"Edges Only","algorithms":["y2 M2' U' M U2' M' U' M2' y2"]},
+  {"number":19,"name":"V Perm","group":"Diagonal Corner Swap","algorithms":["R' U R' U' y R' F' R2 U' R' U R' F R F"]},
+  {"number":20,"name":"Y Perm","group":"Diagonal Corner Swap","algorithms":["F R U' R' U' R U R' F' R U R' U' R' F R F'"]},
+  {"number":21,"name":"Z Perm","group":"Edges Only","algorithms":["M U' M2' U' M2' U' M U2' M2'"]}
+]

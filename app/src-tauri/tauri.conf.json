@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "CubeForge",
+  "mainBinaryName": "CubeForge",
+  "version": "../package.json",
+  "identifier": "io.github.hsteven0.cubeforge",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../tables/cross.tbl": "tables/cross.tbl",
+      "../tables/xcross.tbl": "tables/xcross.tbl",
+      "../public/licenses/smart-cube.txt": "licenses/smart-cube.txt",
+      "../public/licenses/Archivo-OFL.txt": "licenses/Archivo-OFL.txt",
+      "../public/licenses/other-software.txt": "licenses/other-software.txt"
+    },
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "hsteven0",
+    "copyright": "CubeForge by hsteven0",
+    "homepage": "https://github.com/hsteven0/CubeForge",
+    "shortDescription": "CubeForge",
+    "useLocalToolsDir": true,
+    "windows": {
+      "allowDowngrades": false,
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "template": "installer/installer.nsi",
+        "installMode": "perMachine",
+        "languages": [
+          "English"
+        ],
+        "customLanguageFiles": {
+          "English": "installer/English.nsh"
+        },
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/sidebar.bmp",
+        "headerImage": "installer/header.bmp"
+      }
+    }
+  }
+}

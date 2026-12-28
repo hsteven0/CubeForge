@@ -1,0 +1,638 @@
+.with-side-panel {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side-panel);
+  gap: 12px;
+}
+
+/* The cube */
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.stage > .cube {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cube canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stage > .cube:active {
+  cursor: grabbing;
+}
+
+.stage-tools {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+.view-menu .recenter {
+  border-bottom: 1px solid var(--menu-line);
+  margin-bottom: 14px;
+  padding-bottom: 16px;
+}
+
+.view-menu .recenter .button {
+  width: 100%;
+  margin: 0;
+}
+
+.view-menu .recenter .note {
+  margin: 8px 0 0;
+}
+
+.view-menu .label + .swatches + .label {
+  margin-top: 16px;
+}
+
+.view-menu .toggle {
+  margin-top: 12px;
+}
+
+.view-menu .note {
+  margin-top: 10px;
+}
+
+.view-menu .button {
+  margin-top: 10px;
+}
+
+.slot-map {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+}
+
+.slot-map > b {
+  display: block;
+  font-weight: 650;
+  margin-bottom: 1px;
+}
+
+.slot-map > p {
+  margin: 0 0 9px;
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+/* The case and its moves */
+
+.case-panel {
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.moves-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.moves-row .tiles {
+  flex: 1;
+}
+
+.moves-row .button {
+  flex: none;
+}
+
+/* The menu with algorithms */
+
+.popup.algorithm-menu {
+  padding: 8px;
+}
+
+.algorithm-menu .scroll {
+  max-height: 330px;
+  padding: 0 3px 0 0;
+}
+
+.algorithm-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--round-tab);
+  padding: 2px 4px 2px 2px;
+}
+
+.algorithm-row:hover {
+  background: var(--popup-hover);
+}
+
+.algorithm-row.shown {
+  background: var(--popup-on);
+}
+
+.algorithm-row .star {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--star);
+  font-size: var(--text-17);
+  border-radius: var(--round-tile);
+  flex: none;
+}
+
+.algorithm-row .star:hover {
+  color: var(--on-tile);
+}
+
+.algorithm-row .star[aria-pressed='true'] {
+  color: var(--accent-text);
+}
+
+.algorithm-row .moves {
+  flex: 1;
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 7px 4px;
+}
+
+.algorithm-row small {
+  color: var(--muted);
+  display: block;
+}
+
+.algorithm-menu hr {
+  border: 0;
+  border-top: 1px solid var(--menu-line);
+  margin: 6px 0;
+}
+
+.algorithm-menu .add {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  border-radius: var(--round-tile);
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.algorithm-menu .add:hover {
+  background: var(--menu-hover);
+}
+
+.algorithm-menu .add:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.algorithm-row .button.quiet {
+  padding: 3px 8px;
+  min-height: 26px;
+  font-size: var(--text-12-5);
+  flex: none;
+}
+
+.algorithm-row.deleted {
+  padding: 4px 6px 4px 42px;
+}
+
+.algorithm-row.deleted:hover {
+  background: none;
+}
+
+.algorithm-row.deleted span {
+  flex: 1;
+  color: var(--deleted);
+}
+
+.algorithm-row.deleted .button {
+  padding: 3px 8px;
+  min-height: 26px;
+  font-size: var(--text-12-5);
+  flex: none;
+}
+
+/* Adding one algorithm */
+
+.popup.add-algorithm {
+  width: 356px;
+  right: 13px;
+  top: calc(var(--title-bar-now) + 69px);
+}
+
+.verdict {
+  min-height: 96px;
+  margin: 12px 0;
+}
+
+.verdict .tiles {
+  margin-bottom: 12px;
+}
+
+.verdict > b {
+  display: block;
+  font-size: var(--text-16);
+  margin-bottom: 3px;
+}
+
+.verdict > span {
+  color: var(--muted);
+}
+
+.verdict .tile {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-algorithm .buttons {
+  margin-top: 12px;
+}
+
+.add-algorithm .note {
+  margin-top: 14px;
+}
+
+/* Adding many */
+
+.popup.add-many {
+  width: 640px;
+  left: calc(50% - 319px);
+  top: calc(var(--title-bar-now) + 27px);
+  bottom: 21px;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup.add-many.done {
+  bottom: auto;
+}
+
+.add-many.done .about {
+  margin-bottom: 16px;
+}
+
+.add-many .sources {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.add-many .sources label {
+  position: relative;
+  cursor: pointer;
+  line-height: 22px;
+}
+
+.add-many .sources label:focus-within:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.add-many .sources input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.add-many .counts {
+  display: flex;
+  gap: 18px;
+  margin: 10px 0 8px;
+  font-weight: 650;
+}
+
+.add-many .counts span:not([class]) {
+  color: var(--muted);
+}
+
+.add-many .buttons {
+  margin-top: 8px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px 190px;
+  gap: 14px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-13-5);
+  /* Rows out of sight cost nothing, so long lists stay fast. */
+  content-visibility: auto;
+  contain-intrinsic-height: auto 34px;
+}
+
+.line.same-case {
+  border-top: 0;
+  padding-top: 1px;
+}
+
+.line.repeat {
+  border-top: 0;
+  padding-top: 0;
+  color: var(--muted);
+}
+
+.line.repeat > :first-child {
+  padding-left: 16px;
+}
+
+.line span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.line > :last-child {
+  text-align: right;
+  color: var(--muted);
+}
+
+.line.ready > :last-child {
+  color: var(--accent-text);
+}
+
+.line.bad {
+  color: inherit;
+}
+
+.line.bad > :last-child {
+  color: var(--red);
+}
+
+.line button {
+  border: 0;
+  background: none;
+  align-self: start;
+  margin: -4px 0;
+  padding: 4px 8px;
+  border-radius: var(--round-tile);
+  color: var(--star-label);
+  font-size: var(--text-13);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.line button:hover {
+  background: var(--menu-hover);
+  color: var(--on-tile);
+}
+
+.line button[aria-pressed='true'] {
+  color: var(--accent-text);
+}
+
+/* The shortcuts */
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px 16px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.shortcuts kbd {
+  font: inherit;
+  font-weight: 650;
+  background: var(--raised-hover);
+  border-radius: 5px;
+  padding: 2px 8px;
+}
+
+.shortcuts + .button {
+  margin-top: 14px;
+}
+
+/* The case list */
+
+.case-browser {
+  padding: 14px 1px 0 14px;
+}
+
+.case-filters {
+  padding-right: 13px;
+  flex: none;
+}
+
+.case-filters .search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.search {
+  width: 100%;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  user-select: text;
+}
+
+.search::placeholder {
+  color: var(--placeholder);
+}
+
+.search:focus {
+  border-color: var(--accent-text);
+  outline: 0;
+}
+
+.progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  margin: 7px 0 12px;
+}
+
+.progress i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.no-cases {
+  color: var(--muted);
+  padding: 14px 0;
+}
+
+.no-cases b {
+  color: var(--ink);
+  display: block;
+  font-size: var(--text-15);
+  margin-bottom: 4px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  padding: 5px 0 1px;
+}
+
+.group-head .name {
+  border: 0;
+  background: none;
+  padding: 6px 2px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.group-head .rename {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 4px 5px;
+  border-radius: 5px;
+  line-height: 0;
+  opacity: 0;
+  flex: none;
+}
+
+.group-head:hover .rename,
+.group-head .rename:focus-visible {
+  opacity: 1;
+}
+
+.group-head .rename:hover {
+  color: var(--ink);
+  background: var(--menu-hover);
+}
+
+.group-head .new-name {
+  flex: 1;
+  background: var(--well);
+  border: 1px solid var(--accent-text);
+  border-radius: var(--round-tile);
+  padding: 3px 7px;
+  font-weight: 650;
+  user-select: text;
+  outline: 0;
+}
+
+.group-head .fold {
+  border: 0;
+  background: none;
+  margin-left: auto;
+  padding: 6px 2px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: var(--text-13);
+  line-height: calc(var(--text-14) * 1.4);
+  white-space: nowrap;
+}
+
+.case-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--picture) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  background: var(--raised);
+  border: 2px solid var(--raised);
+  border-radius: var(--round-row);
+  padding: 7px 9px 7px 7px;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+
+.case-row:hover {
+  background: var(--row-hover);
+  border-color: var(--row-hover);
+}
+
+.case-row.shown {
+  background: var(--row-hover);
+  border-color: var(--accent-text);
+}
+
+.case-row svg,
+.case-row canvas {
+  width: var(--picture);
+  height: var(--picture);
+  display: block;
+}
+
+.case-row .open {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+}
+
+/* The whole row can be clicked. */
+.case-row .open::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--round-row);
+}
+
+.case-row .open:focus-visible {
+  outline: 0;
+}
+
+.case-row .open:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.case-row b {
+  font-size: var(--text-15);
+  font-weight: 650;
+  display: block;
+}
+
+.case-row .open span {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: var(--text-12-5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.case-row .known {
+  position: relative;
+  border: 0;
+  border-radius: var(--round-tile);
+  background: var(--well);
+  color: var(--muted);
+  font-size: var(--text-12);
+  font-weight: 650;
+  padding: 6px 0;
+  width: 66px;
+  text-align: center;
+}
+
+.case-row .known:hover {
+  color: var(--ink);
+}
+
+.case-row .known[aria-pressed='true'] {
+  background: var(--known);
+  color: var(--on-known);
+}
+
+/* A tall window leaves more room under the list. */
+@media (min-height: 801px) {
+  .popup.add-many:not(.done) {
+    bottom: 121px;
+  }
+}

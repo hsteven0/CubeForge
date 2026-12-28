@@ -1,0 +1,206 @@
+/* The breakdown, in the side panel */
+
+.breakdown .which {
+  color: var(--muted);
+  font-size: var(--text-13);
+  margin: 0 0 12px;
+}
+
+.side-top.opened {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  color: var(--muted);
+}
+
+.side-top.opened b {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-15);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.totals span {
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+.totals b {
+  display: block;
+  font-size: var(--text-22);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.breakdown .bar {
+  display: flex;
+  gap: 3px;
+  margin: 12px 0 4px;
+}
+
+.bar button {
+  border: 0;
+  text-align: left;
+  background: var(--raised-hover);
+  border-radius: 5px;
+  padding: 7px 0 7px 8px;
+  font-size: var(--text-12-5);
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.bar button:hover {
+  background: var(--tile-hover);
+}
+
+.bar button:disabled {
+  pointer-events: none;
+}
+
+.bar button[aria-current] {
+  background: var(--bar-lit);
+  color: var(--on-bar-lit);
+}
+
+.bar b {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-14-5);
+}
+
+.breakdown .replay-button {
+  margin: 12px 0 14px;
+  display: flex;
+}
+
+.replay-button .button {
+  flex: 1;
+}
+
+.breakdown .why {
+  color: var(--muted);
+  font-size: var(--text-13);
+  margin: 12px 0 14px;
+}
+
+.step {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--row-line);
+  padding: 8px;
+  border-radius: var(--round);
+  scroll-margin-bottom: 6px;
+}
+
+.step:hover {
+  background: var(--row-line);
+}
+
+.step:disabled {
+  pointer-events: none;
+}
+
+.step[aria-current],
+.step[aria-current] + * {
+  border-top-color: transparent;
+}
+
+.step[aria-current],
+.step[aria-current]:hover {
+  background: var(--step-lit);
+}
+
+.step-head {
+  display: flex;
+  color: var(--muted);
+  font-size: var(--text-13);
+  margin-bottom: 4px;
+}
+
+.step-head:last-child {
+  margin-bottom: 0;
+}
+
+.step-head > span {
+  margin-left: auto;
+}
+
+.step-head b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.step[aria-current] .step-head {
+  color: var(--on-step-lit);
+}
+
+.step .tiles {
+  gap: 3px;
+}
+
+.step .tile {
+  min-width: 25px;
+  height: 25px;
+  font-size: var(--text-12-5);
+  padding: 0 3px;
+}
+
+.step[aria-current] .tile:not(.rotation) {
+  background: var(--tile-in-lit);
+}
+
+.last-line {
+  border-top: 1px solid var(--row-line);
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+.tile.rotation {
+  background: none;
+  border: 1.5px solid var(--rotation-line);
+  color: var(--rotation);
+  cursor: default;
+}
+
+/* It got lost on the way, so its time isn't known */
+.tile.recovered {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* The replay, in the place of the timer */
+
+.replay-time {
+  position: absolute;
+  right: 18px;
+  top: 10px;
+  z-index: 3;
+  font-size: var(--text-34);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.solve-details .review {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.panel.replay .actions {
+  align-items: center;
+  gap: 16px;
+}
+
+/* Not over the whole width, like in a menu */
+.panel.replay .toggle {
+  width: auto;
+  white-space: nowrap;
+}

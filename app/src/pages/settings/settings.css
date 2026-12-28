@@ -1,0 +1,682 @@
+.panel.settings {
+  flex: 1;
+
+}
+
+.settings-list {
+  max-width: 640px;
+  padding: 4px 24px 24px;
+}
+
+.settings-list section {
+  padding: 30px 0 28px;
+  border-bottom: 1px solid var(--picker-row);
+}
+
+.settings-list section:first-of-type {
+  padding-top: 16px;
+}
+
+.settings-list section:last-of-type {
+  border: 0;
+}
+
+.settings-list h2,
+.key-settings h2 {
+  margin: 0 0 16px;
+  font-size: var(--text-21);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.15;
+}
+
+/* Smaller than the section's own title, so it's clear what belongs together */
+.settings-list .label {
+  font-size: var(--text-13-5);
+  color: var(--muted);
+}
+
+.themes {
+  max-width: 460px;
+}
+
+.accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 3px;
+}
+
+.accents button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+}
+
+.accents button[aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.settings-list p.accent-name {
+  margin-top: 10px;
+}
+
+.preview-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 16px 16px;
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+.preview-line .button {
+  color: var(--ink);
+}
+
+/* The name of the style over the cube, with a line about it */
+.style-name small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--text-13);
+}
+
+.style-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.style-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--raised);
+  padding: 8px 4px 9px;
+  font-size: var(--text-12-5);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.style-card:hover {
+  background: var(--raised-hover);
+  color: var(--ink);
+}
+
+.style-card[aria-pressed='true'] {
+  border-color: var(--accent-text);
+  color: var(--ink);
+}
+
+.style-card img {
+  display: block;
+  width: 100%;
+  max-width: 92px;
+  aspect-ratio: 1;
+}
+
+/* Glossy is the cube of the app icon, so it has the glow and the sparkles of it */
+.style-card.from-icon {
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 34%, var(--raised)), var(--raised) 68%);
+}
+
+.style-card.from-icon:hover {
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 42%, var(--raised-hover)), var(--raised-hover) 72%);
+}
+
+.sparkles {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 22px;
+  height: 22px;
+  fill: var(--accent-text);
+}
+
+.settings-list p.see-all {
+  margin: 12px 0 0;
+  color: var(--ink);
+}
+
+.see-all span {
+  margin-left: 12px;
+  color: var(--muted);
+}
+
+.styles-page {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 12px 12px;
+}
+
+.style-columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.style-columns .scroll {
+  padding: 14px 20px 18px;
+}
+
+.style-columns h2 {
+  margin: 18px 0 10px;
+  font-size: var(--text-18);
+  font-weight: 750;
+  font-stretch: 112%;
+}
+
+.style-columns section:first-child h2 {
+  margin-top: 2px;
+}
+
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.style-grid .style-card {
+  line-height: 1.2;
+}
+
+.style-grid .style-card img {
+  max-width: 96px;
+}
+
+.sticker-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.sticker-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--raised);
+  padding: 12px;
+  text-align: left;
+  font-weight: 650;
+}
+
+.sticker-choices button:hover {
+  background: var(--raised-hover);
+}
+
+.sticker-choices button[aria-pressed='true'] {
+  border-color: var(--accent-text);
+}
+
+.sticker-choices small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--text-12-5);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.six {
+  display: grid;
+  grid-template-columns: repeat(3, 22px);
+  gap: 3px;
+  margin-bottom: 10px;
+}
+
+.six i {
+  height: 22px;
+  border-radius: 5px;
+  box-shadow: var(--swatch-ring);
+}
+
+.own-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.own-colors label {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+.own-colors input {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  box-shadow: var(--swatch-ring);
+  cursor: pointer;
+}
+
+.own-colors input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.own-colors input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 9px;
+}
+
+.own-colors input::-moz-color-swatch {
+  border: 0;
+  border-radius: 9px;
+}
+
+.font-example {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--raised);
+  padding: 10px 16px;
+  white-space: nowrap;
+}
+
+.font-example b {
+  font-family: var(--timer-font, inherit);
+  font-size: var(--text-38);
+  font-size-adjust: var(--timer-adjust, inherit);
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.font-example span {
+  font-size: var(--text-17);
+}
+
+.settings-list p.font-name {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.settings-list p.font-name b {
+  color: var(--ink);
+  font-weight: inherit;
+}
+
+.settings-list p.font-problem {
+  margin: 10px 0 12px;
+  color: var(--yellow);
+  overflow-wrap: anywhere;
+}
+
+.font-list {
+  margin-top: 14px;
+}
+
+.font-list .search {
+  width: 100%;
+}
+
+.font-list .scroll {
+  max-height: 252px;
+  border-top: 1px solid var(--picker-row);
+  padding: 0 6px 0 0;
+}
+
+/* Only the ones in sight are drawn, because a computer can have hundreds of fonts */
+.font-list .choose-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 42px;
+}
+
+.font-list .choose-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-list .font-list p {
+  margin: 12px 0;
+}
+
+.font-only-timer {
+  margin-top: 10px;
+}
+
+.celebrations .label {
+  display: block;
+  margin: 16px 0 7px;
+}
+
+.celebrations > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.celebrations button {
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background: var(--raised);
+  padding: 8px 13px;
+  font-weight: 600;
+}
+
+.celebrations button:hover {
+  background: var(--raised-hover);
+}
+
+.celebrations button[aria-pressed='true'] {
+  border-color: var(--accent-text);
+}
+
+.settings-list p.too-alike {
+  min-height: 20px;
+  margin: 10px 0 8px;
+  color: var(--yellow);
+}
+
+.settings-list p {
+  color: var(--muted);
+}
+
+.settings-list .before {
+  margin-bottom: 12px;
+}
+
+.settings-list p.after {
+  margin-top: 8px;
+}
+
+.settings-list p.only {
+  color: var(--ink);
+}
+
+.settings-list .title {
+  color: var(--ink);
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+
+.settings-list .title + .before {
+  margin-bottom: 14px;
+}
+
+.settings-list .file {
+  margin-bottom: 10px;
+}
+
+.settings-list .file b {
+  color: var(--ink);
+}
+
+.settings-list .good {
+  color: var(--accent-text);
+}
+
+.settings-list .bad {
+  color: var(--red);
+}
+
+.settings-list .message {
+  margin-top: 12px;
+}
+
+.settings-list .colors {
+  display: flex;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+
+.settings-list .narrow {
+  max-width: 300px;
+}
+
+.settings-list .speed input {
+  width: 260px;
+}
+
+.settings-list ol {
+  margin: 12px 0 16px;
+  padding-left: 20px;
+}
+
+.settings-list li {
+  padding: 2px 0;
+}
+
+.settings-list .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-list .buttons.after {
+  margin-top: 14px;
+}
+
+.settings-list .buttons.undo {
+  margin-top: 8px;
+}
+
+.choose-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--picker-row);
+  background: none;
+  padding: 9px 4px;
+  text-align: left;
+}
+
+.choose-row:hover {
+  background: var(--row-hover-dark);
+}
+
+.choose-row i {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--check-off);
+  flex: none;
+}
+
+.choose-row[aria-pressed='true'] i {
+  background: var(--accent);
+}
+
+.choose-row span {
+  flex: 1;
+}
+
+.choose-row small {
+  flex: none;
+  font-size: inherit;
+  color: var(--muted);
+}
+
+.choose-row:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Text around a file name, which can be one very long word */
+.settings-list :is(.title, .before, .file, .message) {
+  overflow-wrap: anywhere;
+}
+
+.settings-list .before-list {
+  margin-bottom: 10px;
+}
+
+.settings-list .end-of-list {
+  border-top: 1px solid var(--picker-row);
+  padding-top: 12px;
+}
+
+.settings-list .said {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.export .segments {
+  max-width: 380px;
+}
+
+.sessions-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 20px 0 6px;
+}
+
+.settings-list .sessions-head .label {
+  margin: 0;
+}
+
+.page-sessions {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  border-top: 1px solid var(--picker-row);
+}
+
+.page-sessions > b {
+  padding: 9px 4px;
+  font-weight: 650;
+}
+
+.page-sessions .choose-row:first-child {
+  border-top: 0;
+}
+
+/* A name can be one very long word */
+.choose-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.popup.working {
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  z-index: 61;
+  padding: 16px 24px;
+  font-weight: 650;
+}
+
+.shade.working {
+  z-index: 60;
+}
+
+/* The keys */
+.key-settings {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 36px;
+  padding: 4px 24px 24px;
+}
+
+.key-settings .toggle {
+  font-weight: 700;
+}
+
+.key-settings .toggle small {
+  font-weight: 400;
+}
+
+.key-settings h2 {
+  margin: 18px 0 10px;
+}
+
+.key-settings > div + div h2 {
+  margin-top: 10px;
+}
+
+.key-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--row-line);
+}
+
+.key-row span {
+  flex: 1;
+}
+
+.key-button {
+  min-width: 46px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--round-tile);
+  background: var(--raised-hover);
+  font-weight: 650;
+  padding: 0 8px;
+  font-size: var(--text-13);
+}
+
+.key-button:hover {
+  background: var(--tile-hover);
+}
+
+.key-button.changing {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.key-settings .reset {
+  margin-top: 16px;
+}
+
+.key-message {
+  margin: 12px 0 4px;
+  min-height: 20px;
+  color: var(--muted);
+}
+
+.key-message.good {
+  color: var(--accent-text);
+}
+
+.turn-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 26px;
+  margin-top: 6px;
+}
+
+.turn-keys b {
+  width: 27px;
+  font-size: var(--text-15);
+}
+
+.turn-keys small {
+  flex: 1;
+  color: var(--muted);
+  font-size: var(--text-12-5);
+}
+
+.key-settings .last {
+  color: var(--muted);
+  font-size: var(--text-13);
+  margin-top: 10px;
+}

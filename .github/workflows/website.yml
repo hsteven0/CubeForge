@@ -1,0 +1,49 @@
+# Runs the tests, builds the website and puts it on GitHub Pages, after every push to the main branch.
+name: Website
+
+on:
+  push:
+    branches: [main]
+  # A button on the Actions page, to run it by hand.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one at a time. One that is already putting the website online may finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.online.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Get the packages
+        run: npm ci
+      - name: Run the tests
+        run: npm test
+      - name: Build the website
+        run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app/dist
+      - name: Put it online
+        id: online
+        uses: actions/deploy-pages@v5

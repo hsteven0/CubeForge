@@ -1,41 +1,70 @@
-# Visual Studio
-.vs/
-*.user
-*.suo
-*.userosscache
-*.sln.docstates
+# Nobody's own data may ever get on GitHub: solves, times, sessions, settings, algorithms, backups, exports, logs, cube addresses.
+*.db
+*.db-*
+*.db.*
+*.sqlite
+*.sqlite3
+settings.json
+settings.new
+settings.damaged.json
+backups/
+recordings/
+downloads/
+exports/
+*.csv
+*.log
+logs/
+*.har
+*.trace
 
-# Build output
+# Data folders for tests
+test-data/
+testdata/
+test_data/
+*-data/
+EBWebView/
+
+# Passwords and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.p12
+*.key
+
+# Made by building
+node_modules/
+dist/
+target/
+gen/
+.cargo-home/
+.nuget-packages/
 bin/
 obj/
-[Bb]uild/
-[Dd]ebug/
-[Rr]elease/
-x64/
-x86/
-[Aa][Rr][Mm]/
-[Aa][Rr][Mm]64/
+*.pdb
 
-# .NET
-*.nupkg
-packages/
-TestResults/
-coverage/
+# Kept on this PC. The setup file goes on GitHub as a release download, never into the source code.
+/builds/
+/snapshots/
+/reports/
+*-setup.exe
+*.exe
+*.msi
 
-# Rider / ReSharper
+# Notes and plans for working on it, which stay on this PC. Nothing needs them to build or test.
+/CLAUDE.md
+/PROGRESS.md
+/design/
+
+# Early try-outs from before step 1. The app doesn't need them.
+/experiments/
+
+# The PC itself
+.vs/
+.vscode/
 .idea/
-_ReSharper*/
-*.DotSettings.user
-
-# OS files
-.DS_Store
+.claude/
 Thumbs.db
-
-# Development-only data tools
-Data/
-
-# Development-only pruning table builder
-Trainers/Cross/CrossTableBuilder.cs
-
-# Visual Studio publish profiles
-Properties/PublishProfiles/
+desktop.ini
+.DS_Store

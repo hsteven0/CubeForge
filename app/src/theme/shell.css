@@ -1,0 +1,239 @@
+.app {
+  --title-bar-now: 0px;
+  position: relative;
+  min-width: var(--smallest-width);
+  min-height: var(--smallest-height);
+  height: 100%;
+  padding: 1px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--sidebar) minmax(0, 1fr);
+  overflow: hidden;
+  user-select: none;
+}
+
+.app.has-title-bar {
+  --title-bar-now: var(--title-bar);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  grid-template-rows: var(--title-bar) minmax(0, 1fr);
+}
+
+/* Above open menus, so moving and closing the window always works. */
+.title-bar {
+  position: relative;
+  z-index: 55;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  font-size: var(--text-12);
+  color: var(--muted);
+}
+
+.title-bar > div {
+  margin-left: auto;
+  display: flex;
+  align-self: stretch;
+}
+
+.title-bar button {
+  width: 44px;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.title-bar button:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.title-bar .close:hover {
+  background: var(--red);
+  color: var(--on-red);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px 10px;
+}
+
+.sidebar .gap {
+  flex: 1;
+}
+
+.sidebar button {
+  --lit: var(--icon);
+  --dim: var(--icon-dim);
+  --gear: var(--icon-hover);
+  border: 0;
+  background: none;
+  border-radius: var(--round);
+  padding: 9px 2px 7px;
+  color: var(--on-window);
+  font-size: var(--text-12-5);
+  font-weight: 600;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  line-height: 1.15;
+}
+
+.sidebar button:hover {
+  --lit: var(--icon-hover);
+  background: var(--side-hover);
+  color: var(--ink);
+}
+
+.sidebar button[aria-current] {
+  --lit: var(--accent-text);
+  --dim: var(--icon-dim-on);
+  --gear: var(--accent-text);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.sidebar .cube-live {
+  --lit: var(--accent-text);
+  color: var(--ink);
+}
+
+.sidebar .cube-live:hover {
+  --lit: var(--accent-text);
+}
+
+.sidebar .cube-waiting,
+.sidebar .cube-waiting:hover {
+  --lit: var(--yellow);
+}
+
+.sidebar small {
+  font-size: var(--text-11);
+  font-weight: 500;
+  color: var(--on-window);
+}
+
+.sidebar .gear {
+  color: var(--gear);
+}
+
+.main {
+  padding: 0 12px 12px 4px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.header {
+  height: var(--header);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex: none;
+  padding-left: 4px;
+}
+
+.header h1 {
+  font-size: var(--text-25);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1;
+}
+
+.header p {
+  color: var(--on-window);
+}
+
+.header .tools {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: var(--round-panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+
+.save-problem {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  transform: translateX(-50%);
+  max-width: 640px;
+  background: var(--popup);
+  border: 1px solid var(--red);
+  border-radius: var(--round);
+  padding: 10px 14px;
+  box-shadow: var(--popup-shadow);
+  user-select: text;
+}
+
+.save-problem b {
+  display: block;
+  font-weight: 650;
+}
+
+.notice {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  width: max-content;
+  max-width: min(720px, calc(100vw - 32px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  background: var(--popup);
+  border: 1px solid var(--popup-line);
+  border-radius: var(--round);
+  padding: 10px 14px;
+  box-shadow: var(--popup-shadow);
+}
+
+.notice > div:first-child {
+  flex: 1 1 260px;
+}
+
+.notice b {
+  display: block;
+  font-weight: 650;
+}
+
+.notice .buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.problem-page {
+  height: 100%;
+  display: grid;
+}
+
+.problem-page.has-title-bar {
+  grid-template-rows: var(--title-bar) minmax(0, 1fr);
+}
+
+.cannot-open {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.cannot-open p {
+  color: var(--muted);
+  max-width: 560px;
+}

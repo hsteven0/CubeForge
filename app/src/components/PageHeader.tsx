@@ -1,0 +1,48 @@
+import { type ReactNode, useContext, useRef, useState } from 'react';
+import { ACTION_NAMES, keyName } from '../keys/keys.ts';
+import { OpenPage } from '../pages/openPage.ts';
+import { type PageId, PAGES } from '../pages/pages.ts';
+import { useApp } from '../state/appStore.ts';
+import { useTiming } from '../timer/timing.ts';
+import { Icon } from './Icon.tsx';
+import { Menu } from './Popup.tsx';
+
+/** The title of a page, with its tabs on the right. Pages with a cube also have the list of keys. */
+export function PageHeader({ page, shortcuts = false, children }: { page: PageId; shortcuts?: boolean; children?: ReactNode }) {
+  const keys = useApp((s) => s.settings.keys);
+  const openPage = useContext(OpenPage);
+  const { title, about } = PAGES[page];
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  return (
+    <header className="header" inert={useTiming()}>
+      <h1>{title}</h1>
+      <p>{about}</p>
+      <div className="tools">
+        {children}
+        {shortcuts && (
+          <button ref={button} className="icon-button" aria-label="Shortcuts" title="Shortcuts" onClick={() => setOpen(!open)}><Icon name="question" size={18} /></button>
+        )}
+      </div>
+      {open && shortcuts && (
+        <Menu opener={button} side="below" width={330} label="Shortcuts" onClose={() => setOpen(false)}>
+          <h3>Shortcuts</h3>
+          <div className="shortcuts">
+            {[...ACTION_NAMES.map(([id, what]) => [keyName(keys[id]), what]), ['Drag', 'Turn the view'], ['Scroll', 'Zoom']].map(([key, what]) => [<kbd key={key}>{key}</kbd>, <span key={what}>{what}</span>])}
+          </div>
+          <button className="button small" onClick={() => openPage('settings', 'keyboard')}>Change keys</button>
+        </Menu>
+      )}
+    </header>
+  );
+}
+
+export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, name: string, about: string][]; value: T; onChange: (tab: T) => void }) {
+  return (
+    <div className="tabs" role="tablist">
+      {tabs.map(([id, name, about]) => (
+        <button key={id} role="tab" aria-selected={id === value} onClick={() => onChange(id)}>{name}<small>{about}</small></button>
+      ))}
+    </div>
+  );
+}

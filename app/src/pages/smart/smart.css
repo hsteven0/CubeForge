@@ -1,0 +1,171 @@
+.stage.dim .cube {
+  opacity: 0.22;
+}
+
+.cube-buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 22px;
+  min-height: 60px;
+}
+
+.cube-buttons span {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.panel.smart {
+  padding: 20px 5px 0 20px;
+}
+
+.smart h2 {
+  font-size: var(--text-20);
+  font-weight: 700;
+  margin: 0 0 6px;
+  line-height: 1.2;
+}
+
+.smart .about {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.smart .about b {
+  color: var(--ink);
+}
+
+.smart .note {
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+.smart .works-with {
+  margin-top: 22px;
+}
+
+.smart .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.smart .head span {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.smart .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.smart .wide {
+  width: 100%;
+  min-height: 44px;
+}
+
+.smart .found {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--picker-row);
+  border-radius: var(--round);
+  padding: 10px 10px 10px 12px;
+  margin-top: 8px;
+}
+
+.smart .found > div {
+  flex: 1;
+  font-weight: 650;
+}
+
+.smart .found small {
+  display: block;
+  color: var(--muted);
+  font-weight: 450;
+}
+
+.smart .found + .note {
+  margin-top: 13px;
+}
+
+.smart .part {
+  border-top: 1px solid var(--row-hover);
+  margin-top: 14px;
+  padding-top: 13px;
+}
+
+.smart .part.choices {
+  padding-bottom: 1px;
+}
+
+.smart .part h3 {
+  font-size: var(--text-14);
+  font-weight: 650;
+  margin: 0 0 6px;
+}
+
+.smart .part .label {
+  font-size: var(--text-13);
+  color: var(--muted);
+}
+
+.smart .part .swatches {
+  padding: 5px;
+}
+
+.smart .part .swatches + .label {
+  margin-top: 14px;
+}
+
+.smart .part .note {
+  margin: 12px 0 0;
+}
+
+.smart .disconnect,
+.smart .disconnect:hover {
+  color: var(--red);
+  margin-left: -10px;
+}
+
+.smart .choice {
+  margin-bottom: 15px;
+}
+
+.smart .choice > b {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-13-5);
+  margin-bottom: 6px;
+}
+
+.smart .choice p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+.info {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1.5px solid var(--star);
+  background: none;
+  color: var(--info);
+  font-size: var(--text-11);
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  margin-left: 7px;
+  vertical-align: 1px;
+  cursor: help;
+}
+
+.info:hover,
+.info:focus-visible {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}

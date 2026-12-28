@@ -1,0 +1,35 @@
+/* Only while another font than Archivo is chosen. Many fonts are wider, so where there is little room the text gets smaller by as much as the font is
+   wider. src/state/fonts.ts works out --font-tight, which is never more than 1. Archivo never gets here. */
+
+[data-font='all'] :is(.segments button, .speed b, .group-head .fold, .key-button, .preview-line, .preview-line .button) {
+  font-size: calc(var(--text-13) * var(--font-tight));
+}
+
+[data-font='all'] :is(.sidebar button, .bar button, .turn-keys small, .style-card) {
+  font-size: calc(var(--text-12-5) * var(--font-tight));
+}
+
+[data-font='all'] .sidebar small {
+  font-size: calc(var(--text-11) * var(--font-tight));
+}
+
+[data-font='all'] .case-row .known {
+  font-size: calc(var(--text-12) * var(--font-tight));
+}
+
+[data-font='all'] :is(.practicing, .averages, .group-head .name, .case-title p, .case-title .button) {
+  font-size: calc(var(--text-14) * var(--font-tight));
+}
+
+[data-font='all'] .bar b {
+  font-size: calc(var(--text-14-5) * var(--font-tight));
+}
+
+[data-font='all'] input::placeholder {
+  font-size: calc(1em * var(--font-tight));
+}
+
+/* There is more room here, so two thirds of that are enough. */
+[data-font='all'] .tabs button small {
+  font-size: calc(var(--text-11-5) * (1 + 2 * var(--font-tight)) / 3);
+}

@@ -1,0 +1,488 @@
+/* Every color, size and font of CubeForge. Pages and components only use these names. The dark theme comes first, and the light one
+   gives the same names other values. The light values are the ones of design/mockup.html.
+   The font is Archivo, under the SIL Open Font License: public/licenses/Archivo-OFL.txt */
+
+@font-face {
+  font-family: Archivo;
+  src: url('./fonts/Archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+
+:root {
+  color-scheme: dark;
+  --archivo: Archivo, 'Segoe UI', system-ui, sans-serif;
+  /* How high its small letters and its digits are, in parts of the size. Other fonts are made as big as this. */
+  --archivo-small: 0.531;
+  --archivo-digits: 0.703;
+  /* The chosen font. src/state/fonts.ts writes another one over it, and only then the names --font-adjust, --timer-font, --timer-adjust and
+     --digit exist. */
+  --font: var(--archivo);
+
+  /* Text */
+  --ink: #f4f4f4;
+  --muted: #a6a6a6;
+  --placeholder: #757575;
+  --placeholder-text-box: #7d7d7d;
+  --count: #808080;
+  --count-on: #b0b0b0;
+  --faint: #6e6e6e;
+  --star: #777777;
+  --info: #aaaaaa;
+  --deleted: #8a8a8a;
+  --star-label: #9a9a9a;
+
+  /* Surfaces, from the back to the front */
+  --window: #000000;
+  /* Right on the window: the sidebar, the page's title and the tabs next to it */
+  --on-window: #a6a6a6;
+  --side-hover: #151515;
+  --tabs: #151515;
+  --tab-on: #323232;
+  --panel: #151515;
+  --raised: #242424;
+  --raised-hover: #323232;
+  --row-hover: #2c2c2c;
+  --well: #0c0c0c;
+  --popup: #1f1f1f;
+  --popup-hover: #2d2d2d;
+  --popup-on: #343434;
+  --menu-hover: #333333;
+
+  /* Lines */
+  --line: #333333;
+  --row-line: #262626;
+  --popup-line: #474747;
+  --menu-line: #3d3d3d;
+  --focus: #ffffff;
+  --edge: #000000;
+
+  /* The accent color, in three versions: the real one for filled things, one that can be read for text, icons and thin lines, and one for
+     text on a pale accent. On dark the first two are the same. Neon green on dark is exactly as it always was. The mixes for the other
+     colors are further down. */
+  --accent: var(--accent-neon-green);
+  --accent-on-light: var(--accent-neon-green-on-light);
+  --accent-text: var(--accent);
+  --accent-hover: #7bff61;
+  /* How strong the key letter on a filled tile is */
+  --key-note: 0.62;
+  --on-accent: #000000;
+  --known: #1d4a14;
+  --on-known: #b4ffa5;
+
+  /* Meaning. These don't change with the accent. */
+  --red: #ff4d42;
+  --yellow: #ffd60a;
+  --red-later: #5a2320;
+  --on-red-later: #ffb8b3;
+  --lost: #3a3000;
+  --on-red: #000000;
+
+  /* Inspecting a cross, on a light panel */
+  --inspecting-panel: #585858;
+  --inspecting-key: #161616;
+  --inspecting: #d0d0d0;
+  --inspecting-about: #e2e2e2;
+  --inspecting-late: #ff9a90;
+
+  /* Small parts */
+  --track: #303030;
+  --bar: #4a4a4a;
+  --picker-row: #2b2b2b;
+  --pattern-hover: #222222;
+  --slot: #303030;
+  --slot-hover: #4a4a4a;
+  --slot-empty: #1f1f1f;
+  --cap-free: #1b1b1b;
+  --row-hover-dark: #1e1e1e;
+  --check-off: #444444;
+  --scrollbar: #4a4a4a;
+  --switch: #4a4a4a;
+  --switch-knob: #ffffff;
+  --switch-knob-on: #000000;
+  --segment-on: #323232;
+  --segment-shadow: none;
+  --swatch-ring: none;
+  --grip: #8c8c8c;
+  --icon: #5c5c5c;
+  --icon-hover: #8c8c8c;
+  --icon-dim: #2b2b2b;
+  --icon-dim-on: #3d3d3d;
+
+  /* The breakdown of a solve */
+  --bar-lit: #666666;
+  --on-bar-lit: #e6e6e6;
+  --step-lit: #3f3f3f;
+  --on-step-lit: #d0d0d0;
+  --tile-in-lit: #1a1a1a;
+  --rotation-line: #6a6a6a;
+  --rotation: #b4b4b4;
+
+  /* Move tiles */
+  --tile: #303030;
+  --tile-hover: #4a4a4a;
+  --on-tile: #ffffff;
+  --tile-done: #1c1c1c;
+  --on-tile-done: #7a7a7a;
+  --tile-goal: #ffffff;
+  --on-tile-goal: #000000;
+
+  /* The cube */
+  --cube-white: var(--cube-standard-white);
+  --cube-yellow: var(--cube-standard-yellow);
+  --cube-red: var(--cube-standard-red);
+  --cube-orange: var(--cube-standard-orange);
+  --cube-blue: var(--cube-standard-blue);
+  --cube-green: var(--cube-standard-green);
+  --cube-standard-white: #f4f4f4;
+  --cube-standard-yellow: #ffd60a;
+  --cube-standard-red: #e21e24;
+  --cube-standard-orange: #ff7a00;
+  --cube-standard-blue: #145cf0;
+  --cube-standard-green: #0ea450;
+  /* Measured with simulated color blindness: the two closest colors are about twice as far apart as in Standard */
+  --cube-contrast-white: #ffffff;
+  --cube-contrast-yellow: #ebda26;
+  --cube-contrast-red: #d70627;
+  --cube-contrast-orange: #ff8505;
+  --cube-contrast-blue: #143fe1;
+  --cube-contrast-green: #00a88c;
+  --cube-hidden: #464646;
+  --cube-body: #000000;
+  --picture-dim: #4d4d4d;
+  /* The dark square behind the OLL and PLL pictures. On dark there is none. */
+  --picture-square: transparent;
+
+  /* The plastic of Glossy, before any light falls on it. Measured in design/cube-style/still.png */
+  --plastic-white: #efefef;
+  --plastic-yellow: #edb826;
+  --plastic-red: #d32231;
+  --plastic-orange: #eb6025;
+  --plastic-blue: #1a55f0;
+  --plastic-green: #1cad46;
+  --plastic-hidden: #2c2c2c;
+  --plastic-inside: #1c1c1c;
+
+  /* The other styles have brighter colors, like in the mockup, and each has its own plastic inside and its own gray for a sticker that
+     doesn't matter */
+  --plastic-bright-white: #ffffff;
+  --plastic-bright-yellow: #ffc400;
+  --plastic-bright-red: #e3121f;
+  --plastic-bright-orange: #ff6200;
+  --plastic-bright-blue: #0f56ea;
+  --plastic-bright-green: #0db53c;
+  --plastic-inside-matte: #15161c;
+  --plastic-inside-metal: #15161c;
+  --plastic-inside-pearl: #f3efe8;
+  --plastic-inside-frosted: #eef1f8;
+  --plastic-inside-jelly: #f4f6ff;
+  --plastic-inside-black: #0d0d10;
+  --plastic-inside-white: #bec2cc;
+  --plastic-inside-tiles: #15161c;
+  --plastic-inside-carbon: #0d0d10;
+  --plastic-inside-gold: #d6a03a;
+  --plastic-inside-silver: #c4c9d4;
+  --plastic-inside-wood: #c79a63;
+  --plastic-inside-glow: #0a0a10;
+  --plastic-inside-underglow: #0d0d10;
+  --plastic-hidden-matte: #3a3a3e;
+  --plastic-hidden-metal: #4a4a50;
+  --plastic-hidden-pearl: #75777e;
+  --plastic-hidden-frosted: #75777e;
+  --plastic-hidden-jelly: #75777e;
+  --plastic-hidden-black: #3e3f45;
+  --plastic-hidden-white: #64676f;
+  --plastic-hidden-tiles: #3a3b41;
+  --plastic-hidden-carbon: #55565c;
+  --plastic-hidden-gold: #404046;
+  --plastic-hidden-silver: #404046;
+  --plastic-hidden-wood: #5e5449;
+  --plastic-hidden-glow: #5c5c62;
+  --plastic-hidden-underglow: #46474e;
+
+  --popup-shadow: 0 8px 28px #000000;
+
+  /* Only for celebrations: the cone of the party popper, a rocket on its way up, and the seventh color of the firework show. On light, white and
+     yellow fireworks turn into silver and gold. */
+  --popper: #e9ecf5;
+  --popper-shade: #a6accd;
+  --popper-inside: #4a4f68;
+  --firework-rocket: #ffd75e;
+  --firework-magenta: #ff5cf4;
+  --firework-silver: #7e8ba0;
+  --firework-gold: #e59a00;
+
+  /* The twelve accent colors. The second one of each is dark enough to read on light: `readable()` in test/look.test.ts works it out. */
+  --accent-neon-green: #39ff14;
+  --accent-neon-green-on-light: #176608;
+  --accent-lime: #b4f52a;
+  --accent-lime-on-light: #466010;
+  --accent-mint: #a0f5cc;
+  --accent-mint-on-light: #256445;
+  --accent-emerald: #22dd8e;
+  --accent-emerald-on-light: #106641;
+  --accent-teal: #2be3d0;
+  --accent-teal-on-light: #13645c;
+  --accent-sky: #38c9ff;
+  --accent-sky-on-light: #1a5e78;
+  --accent-blue: #6ba5ff;
+  --accent-blue-on-light: #3a598a;
+  --accent-purple: #ae92ff;
+  --accent-purple-on-light: #5e4f8a;
+  --accent-lavender: #cdbaff;
+  --accent-lavender-on-light: #6246ad;
+  --accent-magenta: #e87cff;
+  --accent-magenta-on-light: #7b4287;
+  --accent-pink: #ff7fc8;
+  --accent-pink-on-light: #854268;
+  --accent-rose: #ffb3d4;
+  --accent-rose-on-light: #91385f;
+
+  /* Text sizes */
+  --text-10: 10px;
+  --text-11: 11px;
+  --text-11-5: 11.5px;
+  --text-12: 12px;
+  --text-12-5: 12.5px;
+  --text-13: 13px;
+  --text-13-5: 13.5px;
+  --text-14: 14px;
+  --text-14-5: 14.5px;
+  --text-15: 15px;
+  --text-15-5: 15.5px;
+  --text-16: 16px;
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-20: 20px;
+  --text-21: 21px;
+  --text-22: 22px;
+  --text-25: 25px;
+  --text-30: 30px;
+  --text-34: 34px;
+  --text-38: 38px;
+  --text-92: 92px;
+
+  /* Sizes of the big parts */
+  --smallest-width: 1100px;
+  --smallest-height: 700px;
+  --title-bar: 30px;
+  --sidebar: 92px;
+  --header: 62px;
+  --side-panel: 324px;
+  --picture: 58px;
+
+  /* Corners */
+  --round-tile: 6px;
+  --round-tab: 7px;
+  --round: 8px;
+  --round-row: 9px;
+  --round-panel: 12px;
+}
+
+/* The accent that was chosen */
+:root:where([data-accent]:not([data-accent='neon-green'])) {
+  --key-note: 0.7;
+  --accent-hover: color-mix(in srgb, var(--accent) 68%, #ffffff);
+  --known: color-mix(in srgb, var(--accent) 26%, #101010);
+  --on-known: color-mix(in srgb, var(--accent) 40%, #ffffff);
+}
+
+:root[data-accent='neon-green'] {
+  --accent: var(--accent-neon-green);
+  --accent-on-light: var(--accent-neon-green-on-light);
+}
+
+:root[data-accent='lime'] {
+  --accent: var(--accent-lime);
+  --accent-on-light: var(--accent-lime-on-light);
+}
+
+:root[data-accent='mint'] {
+  --accent: var(--accent-mint);
+  --accent-on-light: var(--accent-mint-on-light);
+}
+
+:root[data-accent='emerald'] {
+  --accent: var(--accent-emerald);
+  --accent-on-light: var(--accent-emerald-on-light);
+}
+
+:root[data-accent='teal'] {
+  --accent: var(--accent-teal);
+  --accent-on-light: var(--accent-teal-on-light);
+}
+
+:root[data-accent='sky'] {
+  --accent: var(--accent-sky);
+  --accent-on-light: var(--accent-sky-on-light);
+}
+
+:root[data-accent='blue'] {
+  --accent: var(--accent-blue);
+  --accent-on-light: var(--accent-blue-on-light);
+}
+
+:root[data-accent='purple'] {
+  --accent: var(--accent-purple);
+  --accent-on-light: var(--accent-purple-on-light);
+}
+
+:root[data-accent='lavender'] {
+  --accent: var(--accent-lavender);
+  --accent-on-light: var(--accent-lavender-on-light);
+}
+
+:root[data-accent='magenta'] {
+  --accent: var(--accent-magenta);
+  --accent-on-light: var(--accent-magenta-on-light);
+}
+
+:root[data-accent='pink'] {
+  --accent: var(--accent-pink);
+  --accent-on-light: var(--accent-pink-on-light);
+}
+
+:root[data-accent='rose'] {
+  --accent: var(--accent-rose);
+  --accent-on-light: var(--accent-rose-on-light);
+}
+
+/* Other sticker colors are the same in every picture and on every cube. Your own ones are written on the page itself, over these. */
+:root[data-stickers='contrast'] {
+  --cube-white: var(--cube-contrast-white);
+  --cube-yellow: var(--cube-contrast-yellow);
+  --cube-red: var(--cube-contrast-red);
+  --cube-orange: var(--cube-contrast-orange);
+  --cube-blue: var(--cube-contrast-blue);
+  --cube-green: var(--cube-contrast-green);
+}
+
+:root[data-stickers] {
+  --plastic-white: var(--cube-white);
+  --plastic-bright-white: var(--cube-white);
+  --plastic-yellow: var(--cube-yellow);
+  --plastic-bright-yellow: var(--cube-yellow);
+  --plastic-red: var(--cube-red);
+  --plastic-bright-red: var(--cube-red);
+  --plastic-orange: var(--cube-orange);
+  --plastic-bright-orange: var(--cube-orange);
+  --plastic-blue: var(--cube-blue);
+  --plastic-bright-blue: var(--cube-blue);
+  --plastic-green: var(--cube-green);
+  --plastic-bright-green: var(--cube-green);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* Text */
+  --ink: #16181b;
+  --muted: #4b5159;
+  --placeholder: #53595f;
+  --placeholder-text-box: #53595f;
+  --count: #4f555d;
+  --count-on: #4b5159;
+  --faint: #565c65;
+  --star: #737982;
+  --info: #4f555d;
+  --deleted: #555b63;
+  --star-label: #4f555d;
+
+  /* Surfaces. No panel is pure white, because white belongs to the cube. */
+  --window: #c6cbd3;
+  --on-window: #3d434b;
+  --side-hover: #d3d7dd;
+  --tabs: #b7bdc6;
+  --tab-on: #ebedf0;
+  --panel: #dce0e5;
+  --raised: #ebedf0;
+  --raised-hover: #f3f4f6;
+  --row-hover: #f3f4f6;
+  --well: #cdd2d9;
+  --popup: #e6e9ed;
+  --popup-hover: #e6e9ec;
+  --popup-on: #f1f2f4;
+  --menu-hover: #cbd0d7;
+
+  /* Lines */
+  --line: #c5cad1;
+  --row-line: #cbd0d7;
+  --popup-line: #b4bac3;
+  --menu-line: #bfc4cc;
+  --focus: #16181b;
+  --edge: #a4aab3;
+
+  /* The accent */
+  --accent-text: var(--accent-on-light);
+  --accent-hover: color-mix(in srgb, var(--accent) 68%, #ffffff);
+  --known: color-mix(in srgb, var(--accent) 26%, #ebedf0);
+  --on-known: color-mix(in srgb, var(--accent-on-light) 78%, #000000);
+
+  /* Meaning */
+  --red: #b3210f;
+  --on-red: #f6f7f8;
+  --yellow: #6e4e00;
+  --red-later: #ffd9d5;
+  --on-red-later: #9c1b11;
+  --lost: #fff0b5;
+
+  /* Inspecting a cross */
+  --inspecting-panel: #b9bfc8;
+  --inspecting-key: #ebedf0;
+  --inspecting: #33373c;
+  --inspecting-about: #33373c;
+  --inspecting-late: #8f1408;
+
+  /* Small parts */
+  --track: #eef0f2;
+  --bar: #b3b9c2;
+  --picker-row: #cbd0d7;
+  --pattern-hover: #e6e9ec;
+  --slot: #eef0f2;
+  --slot-hover: #b3b9c2;
+  --slot-empty: #c3c8d0;
+  --cap-free: #d3d7dd;
+  --row-hover-dark: #e6e9ec;
+  --check-off: #b4bac3;
+  --scrollbar: #b3b9c2;
+  --switch: #b3b9c2;
+  --switch-knob: #f6f7f8;
+  --segment-on: #f1f2f4;
+  --segment-shadow: 0 1px 2px #0000002e;
+  --swatch-ring: inset 0 0 0 1px #00000040;
+  --grip: #555b63;
+  --icon: #656b74;
+  --icon-hover: #656b74;
+  --icon-dim: #a4aab3;
+  --icon-dim-on: #bfc4cc;
+
+  /* The breakdown of a solve */
+  --bar-lit: #b4bac3;
+  --on-bar-lit: #16181b;
+  --step-lit: #eef0f2;
+  --on-step-lit: #33373c;
+  --tile-in-lit: #f3f4f6;
+  --rotation-line: #878d96;
+  --rotation: #4b5159;
+
+  /* Move tiles */
+  --tile: #eef0f2;
+  --tile-hover: #b3b9c2;
+  --on-tile: #16181b;
+  --tile-done: #d3d7dd;
+  --on-tile-done: #747a83;
+  --tile-goal: #16181b;
+  --on-tile-goal: #f3f4f6;
+
+  /* OLL and PLL pictures are on a dark cube here too, so white and yellow show whichever color is on top */
+  --picture-dim: #717780;
+  --picture-square: #3e434b;
+
+  --popup-shadow: 0 8px 28px #1b1e2438;
+}
+
+/* Small windows are lighter than the page, so what is on them is a little darker */
+:root[data-theme='light'] :is(.popup, .key-guide, .notice, .save-problem) {
+  --raised: #d3d8de;
+  --raised-hover: #c6ccd4;
+}
