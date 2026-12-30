@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { TitleBar } from './components/TitleBar.tsx';
 import { loadPlatform, type Website, type WindowControls } from './platform/platform.ts';
-import { reportSaveProblem, startApp } from './state/appStore.ts';
+import { FIRST_SETTINGS, reportSaveProblem, startApp } from './state/appStore.ts';
 import { startAppearance } from './state/appearance.ts';
 import { startFiles } from './state/files.ts';
 import { startFonts } from './state/fonts.ts';
@@ -100,7 +100,7 @@ async function run(): Promise<void> {
       leave();
       return true;
     });
-    const { records, settings } = await saver.open();
+    const { records, settings } = await saver.open(undefined, FIRST_SETTINGS);
     startApp(records, settings, saver);
     if (!hasRun) {
       startAppearance(platform);

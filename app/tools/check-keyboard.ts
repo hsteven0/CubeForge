@@ -1,6 +1,6 @@
 // The keyboard and its settings in Chrome, against `npm run preview`. All windows at the same time.
 // Usage: node tools/check-keyboard.ts [everywhere|solves|settings|guide]
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { useKeyboardEverywhere, useKeyboardSolves, useKeyGuide, useKeySettings } from './use-keyboard.ts';
 
 const only = process.argv[2];

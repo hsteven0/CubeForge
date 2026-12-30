@@ -1,5 +1,5 @@
 // The Cross page in Chrome, against `npm run preview`. Three windows at the same time, each with its own storage.
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { useCross, useInspection, useSlowScrambles } from './use-cross.ts';
 
 const browser = await chromium.launch({ channel: 'chrome' });

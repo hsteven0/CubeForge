@@ -1,7 +1,7 @@
 // Reads the drawn picture back and checks the color of every part of it: many positions, all 24 ways to hold the cube, all color
 // choices, and in the middle of turns. What must be there comes from a ray through that pixel and the separate sticker cube of the
 // tests, so nothing of the drawing is used to check itself. Usage: node tools/check-picture.ts [positions per way] [flat, or a cube style]
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { type Color, COLORS, isSideOf } from '../src/cube/colors.ts';
 import { applyMoves, ROTATIONS, SOLVED, turnOf } from '../src/cube/cube.ts';
 import { rotate, type Vec } from '../src/cube/geometry.ts';

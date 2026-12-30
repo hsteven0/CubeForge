@@ -2,6 +2,7 @@
 // them. Only the sticker colors someone picked are written on the page themselves.
 
 import { useSyncExternalStore } from 'react';
+import { type ColorWords, wordsFor } from '../cube/colorNames.ts';
 import { type Color, COLORS } from '../cube/colors.ts';
 import { colorVariable, sixDigits } from '../cube3d/look.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -30,6 +31,15 @@ export function useCubeColors(): string {
 }
 /** The same for the small pictures, which have no style. */
 export const useStickerColors = () => useApp((s) => stickersText(s.settings));
+
+let lastWords: { own: OwnColors | null; words: ColorWords } | null = null;
+/** What the colors on screen are called. */
+export function colorWords({ stickers, ownColors }: Settings = getApp().settings): ColorWords {
+  const own = stickers === 'own' ? ownColors : null;
+  if (!lastWords || lastWords.own !== own) lastWords = { own, words: wordsFor(own) };
+  return lastWords.words;
+}
+export const useColorWords = (): ColorWords => useApp((s) => colorWords(s.settings));
 
 /** The sticker colors on the page now, or the standard ones, each with six hex digits. */
 export function stickerColors(kind: 'now' | 'standard' = 'now'): OwnColors {

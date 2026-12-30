@@ -1,4 +1,5 @@
 import { type ReactNode, useContext, useRef, useState } from 'react';
+import { useMouse } from '../keys/keyboard.ts';
 import { ACTION_NAMES, keyName } from '../keys/keys.ts';
 import { OpenPage } from '../pages/openPage.ts';
 import { type PageId, PAGES } from '../pages/pages.ts';
@@ -10,6 +11,7 @@ import { Menu } from './Popup.tsx';
 /** The title of a page, with its tabs on the right. Pages with a cube also have the list of keys. */
 export function PageHeader({ page, shortcuts = false, children }: { page: PageId; shortcuts?: boolean; children?: ReactNode }) {
   const keys = useApp((s) => s.settings.keys);
+  const mouse = useMouse();
   const openPage = useContext(OpenPage);
   const { title, about } = PAGES[page];
   const [open, setOpen] = useState(false);
@@ -28,13 +30,19 @@ export function PageHeader({ page, shortcuts = false, children }: { page: PageId
         <Menu opener={button} side="below" width={330} label="Shortcuts" onClose={() => setOpen(false)}>
           <h3>Shortcuts</h3>
           <div className="shortcuts">
-            {[...ACTION_NAMES.map(([id, what]) => [keyName(keys[id]), what]), ['Drag', 'Turn the view'], ['Scroll', 'Zoom']].map(([key, what]) => [<kbd key={key}>{key}</kbd>, <span key={what}>{what}</span>])}
+            {[...ACTION_NAMES.map(([id, what]) => [keyName(keys[id]), what]), ['Drag', mouse ? 'Next to the cube, to look around it' : 'Turn the view'], ['Scroll', 'Zoom']].map(([key, what]) => [<kbd key={key}>{key}</kbd>, <span key={what}>{what}</span>])}
           </div>
           <button className="button small" onClick={() => openPage('settings', 'keyboard')}>Change keys</button>
         </Menu>
       )}
     </header>
   );
+}
+
+/** In beginner mode, Solve has two sides. */
+export function SolveTabs({ page }: { page: 'help' | 'solve' }) {
+  const openPage = useContext(OpenPage);
+  return <Tabs value={page} onChange={openPage} tabs={[['help', 'With help', 'Shows you every piece'], ['solve', 'Timer', 'When you can do it alone']]} />;
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, name: string, about: string][]; value: T; onChange: (tab: T) => void }) {

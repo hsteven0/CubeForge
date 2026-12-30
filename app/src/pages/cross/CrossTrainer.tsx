@@ -6,7 +6,7 @@ import { isPopupOpen } from '../../components/Popup.tsx';
 import { changeOptions, PAIRS_IN } from '../../cross/options.ts';
 import { sideColors } from '../../cube/colors.ts';
 import type { Scramble } from '../../scramble/ScrambleLine.ts';
-import { useKeyboard } from '../../keys/keyboard.ts';
+import { useOnScreen } from '../../keys/keyboard.ts';
 import { currentSession, solvesIn } from '../../state/solves.ts';
 import { useApp } from '../../state/appStore.ts';
 import { CROSS_PAGES } from '../../state/history.ts';
@@ -37,8 +37,8 @@ export function CrossTrainer({ onPlan }: { onPlan: (scramble: Scramble) => void 
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const byKeyboard = useKeyboard();
-  const last = useApp(({ history }) => solvesIn(history, currentSession(history, CROSS_PAGES[type], byKeyboard ? 'keyboard' : 'cube')).at(-1));
+  const onScreen = useOnScreen() !== null;
+  const last = useApp(({ history }) => solvesIn(history, currentSession(history, CROSS_PAGES[type], onScreen ? 'keyboard' : 'cube')).at(-1));
 
   const corner = (scramble: Scramble, done: boolean) => {
     const { pairs, solution } = scramble.cross!;

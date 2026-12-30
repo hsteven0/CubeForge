@@ -17,14 +17,14 @@ const EDGES: [Side, Side][] = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -
 interface Shown { left: number; top: number; size: number }
 
 /** Which keys turn what, floating over the page. Drag it anywhere, pull an edge to resize it. */
-export function KeyGuide({ below }: { /** Height of the title bar. */ below: number }) {
+export function KeyGuide({ below, raised = 0 }: { /** Height of the title bar. */ below: number; /** So much higher in the corner, where there are buttons below it. */ raised?: number }) {
   const on = useKeyboard();
   const replaying = useReplaying();
   const { shown } = useApp((s) => s.settings.guide);
-  return on && shown && !replaying ? <Floating below={below} /> : null;
+  return on && shown && !replaying ? <Floating below={below} raised={raised} /> : null;
 }
 
-function Floating({ below }: { below: number }) {
+function Floating({ below, raised }: { below: number; raised: number }) {
   const { place, size } = useApp((s) => s.settings.guide);
   const openPage = useContext(OpenPage);
   const box = useRef<HTMLDivElement>(null);
@@ -84,7 +84,7 @@ function Floating({ below }: { below: number }) {
 
   return (
     <div ref={box} className={`key-guide ${moving ? 'moving' : ''}`} title="Drag to move, pull an edge to resize, right-click to reset"
-      style={at ? { left: at.left, top: at.top, transform: `scale(${at.size})` } : { right: CORNER, bottom: CORNER }}
+      style={at ? { left: at.left, top: at.top, transform: `scale(${at.size})` } : { right: CORNER, bottom: CORNER + raised }}
       onPointerDown={start} onContextMenu={(e) => { e.preventDefault(); reset(); }}>
       <header>
         <svg width="10" height="14" viewBox="0 0 10 14" fill="var(--star)" aria-hidden="true"><path d="M1 1h3v3H1zM6 1h3v3H6zM1 5.5h3v3H1zM6 5.5h3v3H6zM1 10h3v3H1zM6 10h3v3H6z" /></svg>

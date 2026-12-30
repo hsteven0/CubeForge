@@ -1,4 +1,5 @@
 // Import, export and backups, like a person would. Works in Chrome and in the real app.
+import { reopen } from './chrome.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { Page } from 'playwright-core';
@@ -82,7 +83,7 @@ export async function useCsTimer(page: Page): Promise<string[]> {
     }
     // Looking at another session first
     await page.locator('.session-head .button').click(); await page.locator('.session-list button').first().click(); await openData(page); await choose(page, 'cstimer.txt', small('Late', 99_000)); await cs.locator('.primary').click(); await button(page, 'See them').waitFor(); await button(page, 'See them').click(); assert.equal(await shown(), 'Late ▾ 2 solves');
-    await openPage(page, 'Solve'); await page.reload(); await page.locator('.case-row').first().waitFor(); await openPage(page, 'Solve'); assert.equal(await shown(), 'Late ▾ 2 solves', 'also after opening the app again');
+    await openPage(page, 'Solve'); await reopen(page); await openPage(page, 'Solve'); assert.equal(await shown(), 'Late ▾ 2 solves', 'also after opening the app again');
   });
   await step('20,000 solves: the window never freezes', async () => {
     await openData(page); await page.evaluate((text) => { (window as any).big = new File([text], 'big.txt'); }, csTimerFile([['Big', 20000]], 5)); await watchFrames(page);
@@ -178,7 +179,7 @@ export async function useBackups(page: Page, download: Download, isDesktop: bool
     }
     assert.equal(await solves(), '3 solves in 1 session');
   });
-  await step('and it is still so after opening the app again', async () => { await page.reload(); await page.locator('.case-row').first().waitFor(); await openData(page); assert.equal(await solves(), '3 solves in 1 session'); assert.equal(await top(), 'Blue'); });
+  await step('and it is still so after opening the app again', async () => { await reopen(page); await openData(page); assert.equal(await solves(), '3 solves in 1 session'); assert.equal(await top(), 'Blue'); });
   return did;
 }
 export const readText = (path: string) => readFileSync(path, 'utf8');

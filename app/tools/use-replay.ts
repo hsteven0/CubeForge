@@ -1,4 +1,5 @@
 // The breakdown and the replay, with solves whose steps are known.
+import { reopen } from './chrome.ts';
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
 import { applyMoves, holdStraight, SOLVED, turnBack } from '../src/cube/cube.ts';
@@ -95,7 +96,7 @@ export async function useLiveBreakdown(page: Page): Promise<string[]> {
     await waitFor('the breakdown', async () => /Some turns never arrived/.test(await side(page))); assert.deepEqual((await cards(page)).map((c) => c.head.split(',')[0]), ['Cross', 'First pair', 'Second pair', 'The rest']); assert.equal(await button(page, 'Replay solve').count(), 0); assert.match(await side(page), /Moves\s+\d+\+/); assert.match(await page.locator('.step-head').last().innerText(), /^The rest, as far as it arrived\s+[\d.]+$/);
   });
   await step('after opening the app again, without a cube, it is still there', async () => {
-    await page.reload(); await page.locator('.case-row').first().waitFor(); await lastSolve(page); await waitFor('the breakdown', async () => /Some turns never arrived/.test(await side(page))); assert.equal(await page.locator('.tag').count(), 0);
+    await reopen(page); await lastSolve(page); await waitFor('the breakdown', async () => /Some turns never arrived/.test(await side(page))); assert.equal(await page.locator('.tag').count(), 0);
   });
   return did;
 }

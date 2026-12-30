@@ -2,7 +2,7 @@
 // solve is a new best, and celebrations that never get in the way. Usage: node tools/check-best.ts <website folder> [only: fonts,best,kinds,hundred]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chromium, type BrowserContext, type Page } from 'playwright-core';
+import { chromium, reopen } from './chrome.ts'; import type { BrowserContext, Page } from 'playwright-core';
 import { pretend, pretendScript } from './pretend.ts';
 import { serveSite } from './serve-site.ts';
 import { steps } from './use-cross.ts';
@@ -53,18 +53,18 @@ async function fonts(): Promise<string[]> {
   await step('after a reload the font is there from the first picture, and the first one is never in Archivo', async () => {
     await settings(p); await openList(); await list().filter({ hasText: /^Verdana/ }).first().click(); await p.waitForTimeout(300);
     await p.addInitScript(() => { const w = window as any; w.seen = []; const look = () => { const e = document.querySelector('.header h1'); if (e) w.seen.push(getComputedStyle(e).fontFamily.split(',')[0]); requestAnimationFrame(look); }; requestAnimationFrame(look); });
-    await p.reload(); await p.locator('.case-row').first().waitFor(); await p.waitForTimeout(300); const seen = await p.evaluate(() => [...new Set((window as any).seen)]); assert.deepEqual(seen, [chosen]);
+    await reopen(p); await p.waitForTimeout(300); const seen = await p.evaluate(() => [...new Set((window as any).seen)]); assert.deepEqual(seen, [chosen]);
   });
   await step('a font file: kept in the browser, with its own name, also after a reload', async () => {
     await settings(p); const real = readFileSync('src/theme/fonts/Archivo.woff2'); const input = p.locator('.settings-list input[accept*=ttf]'); await input.setInputFiles({ name: 'My own font.woff2', mimeType: 'font/woff2', buffer: real }); await waitFor('it', async () => (await p.locator('.font-name').innerText()) === 'My own font'); assert.match(await fontOf(p, 'h1'), /^file-[0-9a-f]{32}$/);
-    await p.reload(); await p.locator('.case-row').first().waitFor(); assert.match(await fontOf(p, 'h1'), /^file-/); assert.equal(await p.evaluate((n) => document.fonts.check(`20px "${n}"`), await fontOf(p, 'h1')), true); await settings(p); assert.equal(await p.locator('.font-problem').count(), 0);
+    await reopen(p); assert.match(await fontOf(p, 'h1'), /^file-/); assert.equal(await p.evaluate((n) => document.fonts.check(`20px "${n}"`), await fontOf(p, 'h1')), true); await settings(p); assert.equal(await p.locator('.font-problem').count(), 0);
   });
   await step('damaged files, other files, fonts of symbols and huge ones: a plain message, and nothing changes', async () => {
     const input = p.locator('.settings-list input[accept*=ttf]'); const real = readFileSync('src/theme/fonts/Archivo.woff2'); const broken = Buffer.from(real); broken.fill(7, 200, 9000); const before = await fontOf(p, 'h1');
     for (const [name, buffer, expected] of [['broken.woff2', broken, /can’t read broken\.woff2/], ['photo.ttf', Buffer.from('this is no font at all'), /can’t read photo\.ttf/], ['empty.otf', Buffer.alloc(0), /can’t read empty\.otf/], ['huge.ttf', Buffer.alloc(31 * 1024 * 1024), /huge\.ttf is too big/]] as const) { await input.setInputFiles({ name, mimeType: 'font/ttf', buffer }); await waitFor(name, async () => expected.test(await p.locator('.font-problem').allInnerTexts().then((t) => t.join()))); assert.equal(await fontOf(p, 'h1'), before); assert.equal(await p.locator('.font-name').innerText(), 'My own font'); }
   });
   await step('when the file is gone, everything is in Archivo and the section says so, but the choice stays', async () => {
-    await p.evaluate(async () => { for (const n of await caches.keys()) if (n.endsWith('.fonts')) await caches.delete(n); }); await p.reload(); await p.locator('.case-row').first().waitFor(); assert.equal(await fontOf(p, 'h1'), 'Archivo'); await settings(p); assert.match(await p.locator('.font-problem').innerText(), /can’t find the file of My own font any more, so everything is in Archivo for now/); assert.equal(await p.locator('.font-name').innerText(), 'My own font');
+    await p.evaluate(async () => { for (const n of await caches.keys()) if (n.endsWith('.fonts')) await caches.delete(n); }); await reopen(p); assert.equal(await fontOf(p, 'h1'), 'Archivo'); await settings(p); assert.match(await p.locator('.font-problem').innerText(), /can’t find the file of My own font any more, so everything is in Archivo for now/); assert.equal(await p.locator('.font-name').innerText(), 'My own font');
   });
   await step('with permission Chrome lists everything that is installed, without it the usual ones', async () => {
     const context = await browser.newContext({ viewport: { width: 1100, height: 700 } }); const r = await website(context); const names = async () => { await settings(r); await button(r, 'Choose a font').click(); await r.locator('.font-list .choose-row').first().waitFor(); const all = await r.locator('.font-list .choose-row span').allTextContents(); await button(r, 'Close the list').click(); return all; };

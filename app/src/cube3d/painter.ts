@@ -28,6 +28,8 @@ export interface Scene {
   highlight: Rgb;
   /** A glow that pulses goes from 1 to 0 and back. A steady one stays at 1. */
   pulse: number;
+  /** Then the pieces themselves stay as strong as they are, and only the light around them pulses. */
+  isGentle?: boolean;
 }
 
 const inOrder = new Map<string, string>();
@@ -42,11 +44,13 @@ const CENTER = 0.75;
 /** What is left of the strength when a pulse is at its weakest. */
 const WEAKEST = 0.45;
 /** How strongly the piece with these letters glows. */
-export const litBy = ({ lit, pulse }: Pick<Scene, 'lit' | 'pulse'>, letters: string): number =>
-  (lit.size && letters ? (lit.get(nameOf(letters)) ?? 0) * (letters.length === 1 ? CENTER : 1) * (WEAKEST + (1 - WEAKEST) * pulse) : 0);
+export const litBy = ({ lit, pulse, isGentle }: Pick<Scene, 'lit' | 'pulse' | 'isGentle'>, letters: string): number =>
+  (lit.size && letters ? (lit.get(nameOf(letters)) ?? 0) * (letters.length === 1 ? CENTER : 1) * (isGentle ? 1 : WEAKEST + (1 - WEAKEST) * pulse) : 0);
 
-/** How far a layer has turned, in radians. It starts and ends gently. */
-export const turnedBy = ({ quarters, done }: Turn & { done: number }) => done * done * (3 - 2 * done) * quarters * (Math.PI / 2);
+/** A turn starts and ends gently. From 0 to 1, how much of its way is done after this much of its time. */
+export const eased = (time: number) => time * time * (3 - 2 * time);
+/** How far a layer has turned, in radians. */
+export const turnedBy = ({ quarters, done }: Turn & { done: number }) => eased(done) * quarters * (Math.PI / 2);
 
 /** Draws a cube on a canvas of its own. It remembers nothing about the cube, so another one can take over at any moment. */
 export interface Painter {

@@ -135,7 +135,7 @@ export function glossPainter(canvas = document.createElement('canvas')): GlossPa
     canvas,
     prepare: (style) => programFor(style) !== null,
     dispose: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
-    paint({ state, turn, rotation, plastic, shows, style: id, glow, lit: strengths, highlight, pulse }: Scene, angle, width, height, density, sharpness = 1) {
+    paint({ state, turn, rotation, plastic, shows, style: id, glow, lit: strengths, highlight, pulse, isGentle }: Scene, angle, width, height, density, sharpness = 1) {
       if (gl.isContextLost() || id === 'classic') return;
       const drawn = programFor(id);
       if (!drawn) return;
@@ -147,7 +147,7 @@ export function glossPainter(canvas = document.createElement('canvas')): GlossPa
       const reach = reachOf(style);
       const unit = zoom / distance;
       const lit = CELLS.flatMap((cell): Lit[] => {
-        const strength = strengths.size ? litBy({ lit: strengths, pulse }, pieceAt(state, cell)) : 0;
+        const strength = strengths.size ? litBy({ lit: strengths, pulse, isGentle }, pieceAt(state, cell)) : 0;
         return strength ? [[...cell, strength, hiddenPart(cell, timesBack(rotation, towards), distance)]] : [];
       }).sort((a, b) => b[3] - a[3]).slice(0, MOST_LIT);
       // The light goes past the cube.

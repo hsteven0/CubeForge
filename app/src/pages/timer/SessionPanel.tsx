@@ -45,7 +45,7 @@ export function SessionPanel({ session, solves, place }: { session: Session; sol
         <button ref={menuButton} className="button small" onClick={() => setMenuOpen(true)}>{session.name} ▾</button>
         <span>{plural(solves.length, 'solve')}</span>
       </div>
-      {session.input === 'keyboard' && <p className="which">Keyboard times are kept apart from your real solves.</p>}
+      {session.input === 'keyboard' && <p className="which">Times on screen are kept apart from your real solves.</p>}
       {deleted?.solve.session === session.id && (
         <div className="solve-deleted" role="status"><span>Solve deleted</span><button className="button small" onClick={undoDeleteSolve}>Undo</button></div>
       )}

@@ -9,7 +9,7 @@ import { parseAlgorithm } from '../../cube/notation.ts';
 import type { CubeView } from '../../cube3d/CubeView.ts';
 import { NOT_PLAYING, Player, type PlayerStatus } from '../../playback/Player.ts';
 import { turnTime } from '../../playback/speed.ts';
-import { useKeyboardTurns } from '../../keys/keyboard.ts';
+import { useTurns } from '../../keys/keyboard.ts';
 import { algorithmsAt, caseKey, getApp, groupName, mainAlgorithm, type Placed, setKnown, spotKey, useApp } from '../../state/appStore.ts';
 import { smartCube } from '../../state/smartCube.ts';
 import { pairUntilIn } from '../../smart/glow.ts';
@@ -70,8 +70,8 @@ export function AlgorithmTab({ page, onChange, onGoTo, onPractice }: Props) {
     if (!isPopupOpen()) player.current?.follow(move);
   }), []);
 
-  // So does the keyboard, move for move.
-  useKeyboardTurns({ turn: (move) => player.current?.type(move), undo: () => player.current?.untype() });
+  // So do the keyboard and the mouse, move for move.
+  useTurns({ grab: () => player.current?.halt(), turn: (move) => player.current?.type(move), undo: () => player.current?.untype() });
 
   const rememberStep = useEffectEvent(() => onChange({ step: status.step }));
   useEffect(() => () => rememberStep(), []);
@@ -127,7 +127,7 @@ export function AlgorithmTab({ page, onChange, onGoTo, onPractice }: Props) {
             </div>
 
             <div className="moves-row">
-              <MoveTiles moves={moves} status={status} act={act} movesHidden={movesHidden} />
+              <MoveTiles cube={view} moves={moves} status={status} act={act} movesHidden={movesHidden} />
               <button className="button small tall" title="Test yourself from memory" onClick={hideMoves}>{movesHidden ? 'Show moves' : 'Hide moves'}</button>
             </div>
 

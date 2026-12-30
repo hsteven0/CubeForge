@@ -1,5 +1,5 @@
 // The breakdown and replay in Chrome, against `npm run preview`. Two windows at the same time.
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { addPretend } from './pretend.ts';
 import { seed, useLiveBreakdown, useSavedBreakdowns } from './use-replay.ts';
 

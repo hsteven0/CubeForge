@@ -2,7 +2,7 @@
 // standing still, and sharpness. Usage: node tools/check-graphics.ts [picture folder]
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
-import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
+import { chromium } from './chrome.ts'; import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
 import { steps } from './use-cross.ts';
 import { openPage } from './use-own.ts';
 import { cubePicture, position, waitFor } from './use-page.ts';

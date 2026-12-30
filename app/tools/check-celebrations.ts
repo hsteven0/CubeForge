@@ -1,7 +1,7 @@
 // Every celebration in the app next to the mockup, with the same random numbers and at the same moments, pixel by pixel: dark and light, at three
 // window sizes. The mockup isn't on GitHub. Usage: node tools/check-celebrations.ts <website folder> [folder for one picture of all of them]
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { chromium, type Page } from 'playwright-core';
+import { chromium } from './chrome.ts'; import type { Page } from 'playwright-core';
 import { CELEBRATION_IDS, CELEBRATIONS, type CelebrationId } from '../src/celebrations/names.ts';
 import { pretendScript } from './pretend.ts';
 import { records as solveRecords } from './scenes-step-3.ts';

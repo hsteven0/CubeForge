@@ -12,6 +12,9 @@ import { setCrossOptions, setPractice } from './solves.ts';
 
 const solveLine = new ScrambleLine(async () => ({ moves: await askForScramble('any'), spot: null, wanted: 'any' }));
 
+/** Cubes to watch being solved in beginner mode. They have nothing to do with the ones on the Timer. */
+export const exampleLine = new ScrambleLine(async () => ({ moves: await askForScramble('any'), spot: null, wanted: 'any' }));
+
 const caseLine = (set: CaseSetId) => new ScrambleLine(async () => {
   const app = getApp();
   const { cases, slots } = app.history.practice.get(set)!;

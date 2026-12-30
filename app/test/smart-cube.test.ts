@@ -96,8 +96,9 @@ class Page {
     for (let i = 0; this.following.status.mode === 'scramble'; i++) {
       assert.ok(i < 60);
       const { moves, tiles } = this.following.status;
-      assert.equal(tiles.filter((t) => t === 'now').length, 1);
-      this.person.turn([moves[tiles.indexOf('now')]]);
+      const now = tiles.findIndex((t) => t === 'now' || t === 'half');
+      assert.equal(tiles.filter((t) => t === 'now' || t === 'half').length, 1);
+      this.person.turn([moves[now]]);
       await tick();
     }
     assert.equal(this.following.status.mode, 'ready');
@@ -168,11 +169,11 @@ test('the two clocks: late packets don\'t shift the time', () => {
 
 test('following a scramble: half turns either way, opposite sides in either order, wrong turns and the way back', () => {
   const guide = (text: string, turned: string) => { const g = new ScrambleGuide(parseAlgorithm(text)); turned.split(' ').filter(Boolean).forEach((m) => g.turn(m)); return g.status; };
-  const tiles = (s: { tiles: readonly string[] }) => s.tiles.map((t) => (t === 'done' ? 'd' : t === 'now' ? 'n' : '-')).join('');
+  const tiles = (s: { tiles: readonly string[] }) => s.tiles.map((t) => (t === 'done' ? 'd' : t === 'now' ? 'n' : t === 'half' ? 'h' : '-')).join('');
   assert.equal(tiles(guide("R U2 F'", '')), 'n--');
   assert.equal(tiles(guide("R U2 F'", 'R')), 'dn-');
-  for (const way of ['U', "U'"]) { assert.equal(tiles(guide("R U2 F'", `R ${way}`)), 'dn-'); assert.deepEqual(guide("R U2 F'", `R ${way}`).back, []); assert.equal(tiles(guide("R U2 F'", `R ${way} ${way}`)), 'ddn'); }
-  assert.equal(tiles(guide("R L2 U", 'L')), 'n--'); assert.equal(tiles(guide("R L2 U", 'L L')), 'nd-'); assert.equal(tiles(guide("R L2 U", 'L R L')), 'ddn'); assert.deepEqual(guide('R L2 U', 'L R').back, []);
+  for (const way of ['U', "U'"]) { assert.equal(tiles(guide("R U2 F'", `R ${way}`)), 'dh-'); assert.deepEqual(guide("R U2 F'", `R ${way}`).back, []); assert.equal(tiles(guide("R U2 F'", `R ${way} ${way}`)), 'ddn'); }
+  assert.equal(tiles(guide("R L2 U", 'L')), 'nh-'); assert.equal(tiles(guide("R L2 U", 'L L')), 'nd-'); assert.equal(tiles(guide("R L2 U", 'L R L')), 'ddn'); assert.deepEqual(guide('R L2 U', 'L R').back, []);
   assert.deepEqual(guide("R U2 F'", "R'").back, ['R'], 'back to where it was');
   assert.deepEqual(guide("R U2 F'", 'R R').back, ["R'"], 'too far');
   assert.deepEqual(guide("R U2 F'", 'R F D').back, ["D'", "F'"]);

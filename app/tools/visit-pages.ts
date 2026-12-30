@@ -1,6 +1,6 @@
 // Goes through nearly every state of the app in Chrome, always the same way: fixed dates, random numbers and scrambles. So two versions
 // of the app can be compared pixel by pixel, and every text can be measured. It uses the scenes of the earlier steps, and adds the rest.
-import { readFileSync } from 'node:fs'; import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
+import { readFileSync } from 'node:fs'; import { chromium } from './chrome.ts'; import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
 import { pretendScript } from './pretend.ts'; import type { Scene } from './scenes.ts'; import { serveSite, type Site } from './serve-site.ts'; import { inspect } from './use-cross.ts'; import { openPage } from './use-own.ts'; import { knowLikeMockup, waitFor } from './use-page.ts'; import { seed } from './use-replay.ts'; import { ready, trainer } from './use-timer.ts'; import { switchOn } from './use-keyboard.ts';
 export interface Look { theme?: string; accent?: string; width?: number; height?: number; /** Any other settings, like a cube style. */ settings?: object }
 export type Seen = (name: string, page: Page) => Promise<void>;
@@ -25,10 +25,11 @@ async function start(browser: Browser, site: Site, look: Look, kind: 'windows' |
     await page.addInitScript((d) => { if (!sessionStorage.getItem('pretend-desktop')) sessionStorage.setItem('pretend-desktop', JSON.stringify(d)); }, { records, recordings: Object.fromEntries(data.recordings ?? []), settings, backup: '2999-01-01' });
     await page.addInitScript({ content: await pretendScript() });
   }
-  await page.goto(site.url); await page.locator('.case-row, .cannot-open').first().waitFor();
+  await page.goto(site.url); await page.locator('.case-row, .cannot-open, .start-cube').first().waitFor();
   if (kind === 'website' && Object.keys(settings).length) { await saveSettings(page, settings); await page.reload(); await page.locator('.case-row').first().waitFor(); }
   return page;
 }
+async function hasBeginner(browser: Browser, site: Site): Promise<boolean> { const page = await browser.newPage(); await page.goto(site.url); const has = (await page.locator('.sidebar .method').count()) > 0; await page.close(); return has; }
 const saveSettings = (p: Page, settings: object) => p.evaluate((s) => new Promise<void>((done) => { const r = indexedDB.open('io.github.hsteven0.cubeforge'); r.onsuccess = () => { const t = r.result.transaction('settings', 'readwrite'); t.objectStore('settings').put(s, 'all'); t.oncomplete = () => { r.result.close(); done(); }; }; }), settings);
 
 /** The sample solves of the scenes, all at fixed times. */
@@ -125,6 +126,12 @@ export async function visitPages(folder: string, port: number, look: Look, seen:
       } catch (e) { failed.push(`messages: ${String(e).split('\n')[0].slice(0, 300)}`); } finally { await context.close().catch(() => {}); site.close(); }
     },
   ];
+  // Only versions that have it.
+  if (await hasBeginner(browser, site)) {
+    const b = await import('./scenes-beginner.ts'); const settings = { method: 'beginner', beginner: { speed: b.FAST, grayOnSolve: false, grayInLearn: true } }; const lane = (scenes: Extra[], records = b.records) => async () => { const page = await start(browser, site, look, 'windows', { records, settings }); await go(page, scenes, 'beginner'); };
+    lanes.push(lane(b.guide), lane([...b.entering, ...b.turns]), lane(b.steps), lane(b.films), lane(b.smart), lane(b.known, b.knownRecords));
+  }
+  if (only?.source.startsWith('beginner')) lanes.splice(0, lanes.length - 6);
   // Four at a time.
   const queue = [...lanes]; await Promise.all(Array.from({ length: 4 }, async () => { for (let l = queue.shift(); l; l = queue.shift()) await l().catch((e) => failed.push(`a whole lane: ${String(e).slice(0, 300)}`)); }));
   await browser.close(); site.close(); return { failed, count };

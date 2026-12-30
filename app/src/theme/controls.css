@@ -437,6 +437,10 @@ button.tile.goal:hover {
   z-index: 49;
 }
 
+.shade.dark {
+  background: var(--shade);
+}
+
 .popup {
   position: fixed;
   z-index: 50;
@@ -672,8 +676,16 @@ button.tile.goal:hover {
   color: var(--on-known);
 }
 
+/* One of two turns is done, or a turn is on its way. The letter changes its color right where the tile does. */
 .tile.half {
-  box-shadow: inset 0 0 0 2px var(--accent-text);
+  --filled: 50%;
+}
+
+:is(.tile, button.tile:hover):is(.half, .fills) {
+  color: transparent;
+  background:
+    linear-gradient(90deg, var(--on-accent) var(--filled), var(--on-tile) var(--filled)) text,
+    linear-gradient(90deg, var(--accent) var(--filled), var(--tile) var(--filled)) border-box;
 }
 
 /* On light, OLL and PLL pictures sit on a dark square. The picture keeps its size and gets 4 pixels of room all around, most of all for

@@ -28,7 +28,7 @@ const solves = await app.page.locator('.session-head span').innerText();
 await openPage(app.page, 'OLL');
 const start = await app.page.evaluate(async () => {
   const t = performance.now();
-  [...document.querySelectorAll<HTMLElement>('.sidebar button')][1].click();
+  [...document.querySelectorAll<HTMLElement>('.sidebar button')].find((b) => b.textContent === 'Cross')!.click();
   let last = t, longest = 0;
   const until = async (done: () => unknown) => { while (!done()) { await new Promise(requestAnimationFrame); const now = performance.now(); longest = Math.max(longest, now - last); last = now; } return Math.round(performance.now() - t); };
   const tables = await until(() => document.querySelector('.plan p')?.textContent?.startsWith('Get a'));

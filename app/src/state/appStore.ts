@@ -12,10 +12,22 @@ import { nearestPosition } from '../playback/speed.ts';
 import { type History, readHistory } from './history.ts';
 import { type CelebrationId, CELEBRATION_IDS } from '../celebrations/names.ts';
 import { STYLE_IDS, type StyleId } from '../cube3d/styles.ts';
+import { type Method, METHODS, type PageId, PAGES_OF, type StepId } from '../pages/pages.ts';
 import { type FontChoice, readFont } from './fontChoice.ts';
 import { type Accent, ACCENT_IDS, type OwnColors, readOwnColors, readUsedStyles, type Stickers, STICKERS, type Theme, THEMES } from './look.ts';
 
 export interface Settings {
+  /** Null until someone new has chosen. Data from before there were methods is CFOP. */
+  method: Method | null;
+  /** Where someone was last with each method. */
+  lastPages: Record<Method, PageId>;
+  /** The mouse turns the cube on screen, in beginner mode and everywhere else. */
+  mouse: Record<Method, boolean>;
+  /**
+   * What beginner mode has for itself: how fast turns are, saved like `speed`, and where only the stickers that matter have a color. On Solve and in
+   * Practice the cube looks like the one in someone's hands, so there it starts with all of them.
+   */
+  beginner: { speed: number; grayOnSolve: boolean; grayInLearn: boolean };
   top: Color;
   front: Color;
   /** Only show the stickers that matter. */
@@ -71,7 +83,10 @@ export interface Guide {
 export const GUIDE_SIZES = { smallest: 0.8, biggest: 2.2 };
 const USUAL_GUIDE: Guide = { shown: true, place: null, size: 1 };
 
-const DEFAULTS: Settings = { top: 'White', front: 'Green', onlyRelevant: false, speed: 260, wide: 'r', startOnTurn: true, skipScramble: false, autoNext: false, recenterAfter: false, scrambleBelow: false, keyboard: false, keys: DEFAULT_KEYS, guide: USUAL_GUIDE, theme: 'dark', accent: 'neon-green',
+/** What someone gets who never had CubeForge before: the question which method they want. Then CFOP starts on Solve. */
+export const FIRST_SETTINGS: SavedSettings = { method: null, lastPages: { cfop: 'solve' } };
+
+const DEFAULTS: Settings = { method: 'cfop', lastPages: { beginner: 'help', cfop: 'oll' }, mouse: { beginner: true, cfop: false }, beginner: { speed: 260, grayOnSolve: false, grayInLearn: true }, top: 'White', front: 'Green', onlyRelevant: false, speed: 260, wide: 'r', startOnTurn: true, skipScramble: false, autoNext: false, recenterAfter: false, scrambleBelow: false, keyboard: false, keys: DEFAULT_KEYS, guide: USUAL_GUIDE, theme: 'dark', accent: 'neon-green',
   cubeStyle: 'glossy', usedStyles: readUsedStyles([]), stickers: 'standard', ownColors: null,
   font: null, fontOnlyTimer: false, celebrate: true, celebration: 'tiles', highlight: true, anyHold: true };
 
@@ -79,6 +94,10 @@ export interface AppState {
   settings: Settings;
   /** Keys look like "oll:21". A case is known or not, whatever the slot. */
   known: ReadonlySet<string>;
+  /** The steps of beginner mode someone says they know. The app never decides that. */
+  knownSteps: ReadonlySet<string>;
+  /** What beginner mode shows only once and was seen. */
+  seenOnce: ReadonlySet<string>;
   /** Keys look like "oll:21" or "f2l:4:BL". */
   mainAlgorithms: ReadonlyMap<string, string>;
   ownAlgorithms: ReadonlyMap<string, readonly string[]>;
@@ -107,6 +126,8 @@ export const caseKey = (set: CaseSetId, c: Case) => `${set}:${c.number}`;
 export const spotKey = ({ set, case: c, slot }: Spot) => (slot ? `${caseKey(set, c)}:${slot}` : caseKey(set, c));
 const groupKey = (set: CaseSetId, group: string) => `${set}:${group}`;
 const KNOWN = 'known';
+const KNOWN_STEP = 'known-step';
+const SEEN = 'seen-once';
 const MAIN = 'main-algorithm';
 const GROUP = 'group-name';
 const OWN = 'own-algorithms';
@@ -117,7 +138,7 @@ const LAST = 'last';
 const UNDO_FOR = 24 * 60 * 60 * 1000;
 
 let state: AppState = {
-  settings: DEFAULTS, known: new Set(), mainAlgorithms: new Map(), ownAlgorithms: new Map(), deleted: null, groupNames: new Map(), cubeCorrections: new Map(), history: readHistory([]), saveProblem: null,
+  settings: DEFAULTS, known: new Set(), knownSteps: new Set(), seenOnce: new Set(), mainAlgorithms: new Map(), ownAlgorithms: new Map(), deleted: null, groupNames: new Map(), cubeCorrections: new Map(), history: readHistory([]), saveProblem: null,
 };
 let saver: Saver | null = null;
 const listeners = new Set<() => void>();
@@ -142,7 +163,12 @@ export function readSettings(saved: SavedSettings): Settings {
   const ownColors = readOwnColors(saved.ownColors);
   const stickers = oneOf(saved.stickers, STICKERS, DEFAULTS.stickers);
   const speed = typeof saved.speed === 'number' && Number.isFinite(saved.speed) ? saved.speed : DEFAULTS.speed;
+  const { lastPages, mouse, beginner } = saved as { beginner?: { speed?: unknown; grayOnSolve?: unknown; grayInLearn?: unknown } | null; lastPages?: Partial<Record<Method, unknown>> | null; mouse?: Partial<Record<Method, unknown>> | null };
   return {
+    method: saved.method === null ? null : oneOf(saved.method, METHODS, 'cfop'),
+    lastPages: { beginner: oneOf(lastPages?.beginner, PAGES_OF.beginner, DEFAULTS.lastPages.beginner), cfop: oneOf(lastPages?.cfop, PAGES_OF.cfop, DEFAULTS.lastPages.cfop) },
+    mouse: { beginner: mouse?.beginner !== false, cfop: mouse?.cfop === true },
+    beginner: { speed: nearestPosition(typeof beginner?.speed === 'number' && Number.isFinite(beginner.speed) ? beginner.speed : DEFAULTS.beginner.speed), grayOnSolve: beginner?.grayOnSolve === true, grayInLearn: beginner?.grayInLearn !== false },
     top,
     front: isSideOf(top, front) ? front : frontFor(top, front),
     onlyRelevant: saved.onlyRelevant === true,
@@ -189,6 +215,8 @@ export function startApp(records: SavedRecord[], settings: SavedSettings, newSav
   set({
     settings: readSettings(settings),
     known: new Set(records.filter((r) => r.kind === KNOWN).map((r) => r.id)),
+    knownSteps: new Set(records.filter((r) => r.kind === KNOWN_STEP).map((r) => r.id)),
+    seenOnce: new Set(records.filter((r) => r.kind === SEEN).map((r) => r.id)),
     mainAlgorithms: texts(MAIN),
     groupNames: texts(GROUP),
     cubeCorrections: texts(CUBE),
@@ -235,12 +263,17 @@ export async function addToHistory(changes: Change[], add: (history: History) =>
   set({ history: { ...state.history, ...add(state.history) } });
 }
 
-export function changeSettings(change: Partial<Settings>): void {
+/** With `isMinor` there is no daily backup before it. That is only for the page and the method someone goes to. */
+export function changeSettings(change: Partial<Settings>, isMinor = false): void {
   const settings = { ...state.settings, ...change };
   settings.front = frontFor(settings.top, settings.front);
   set({ settings });
-  saver?.saveSettings({ ...settings });
+  saver?.saveSettings({ ...settings }, isMinor);
 }
+
+/** Which of the two switches for the mouse counts now. The Timer is the same page for everyone, so in beginner mode it still counts as CFOP. */
+export const mouseSwitch = ({ method, lastPages }: Pick<Settings, 'method' | 'lastPages'>): Method =>
+  (method === 'beginner' && lastPages.beginner !== 'solve' ? 'beginner' : 'cfop');
 
 export function setKnown(set_: CaseSetId, c: Case, isKnown: boolean): void {
   const id = caseKey(set_, c);
@@ -249,6 +282,22 @@ export function setKnown(set_: CaseSetId, c: Case, isKnown: boolean): void {
   else known.delete(id);
   set({ known });
   save({ kind: KNOWN, id, value: isKnown ? true : null });
+}
+
+export function setKnownStep(step: StepId | 'turns', isKnown: boolean): void {
+  const knownSteps = new Set(state.knownSteps);
+  if (isKnown) knownSteps.add(step);
+  else knownSteps.delete(step);
+  set({ knownSteps });
+  save({ kind: KNOWN_STEP, id: step, value: isKnown ? true : null });
+}
+
+/** The card after the last step, where the switch for the gray stickers is, and the film of each page. */
+export type SeenOnce = 'all-steps' | 'view' | `film-${'turns' | StepId}`;
+export function markSeen(what: SeenOnce): void {
+  if (state.seenOnce.has(what)) return;
+  set({ seenOnce: new Set(state.seenOnce).add(what) });
+  save({ kind: SEEN, id: what, value: true });
 }
 
 export function setCubeCorrection(address: string, correction: string | null): void {

@@ -6,7 +6,7 @@ import { isPopupOpen } from '../../components/Popup.tsx';
 import type { CubeState } from '../../cube/cube.ts';
 import type { Move } from '../../cube/notation.ts';
 import type { CubeView, Glow } from '../../cube3d/CubeView.ts';
-import { isForButton, readKey, setSolving, useKeyboard, useKeyboardTurns } from '../../keys/keyboard.ts';
+import { isForButton, readKey, setSolving, useOnScreen, useTurns } from '../../keys/keyboard.ts';
 import { isRotation, TypedCube } from '../../keys/typing.ts';
 import { turnTime } from '../../playback/speed.ts';
 import { countMoves } from '../../smart/ScrambleGuide.ts';
@@ -78,8 +78,10 @@ interface Props {
 /** Everything Solve and the Trainers have in common: scramble, cube, timer and session. */
 export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = false, details, matters, glow, inspection, waiting, hint, slots, sideTop, sideContent, onHintKey }: Props) {
   const history = useApp((s) => s.history);
-  const byKeyboard = useKeyboard();
-  const input = byKeyboard ? 'keyboard' : 'cube';
+  const screenWith = useOnScreen();
+  /** The cube on screen gets solved, with the keyboard or the mouse. */
+  const onScreen = screenWith !== null;
+  const input = onScreen ? 'keyboard' : 'cube';
   const session = currentSession(history, page, input);
   const solves = solvesIn(history, session);
   const { current, hasPrevious, problem } = useSyncExternalStore(line.subscribe, () => line.status);
@@ -95,7 +97,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
   const { startOnTurn, skipScramble, autoNext, recenterAfter, scrambleBelow, anyHold: wantsAny } = useApp((s) => s.settings);
   const live = useIsLive();
   const skip = canSkip && skipScramble;
-  const anyHold = canHoldAny && wantsAny && !byKeyboard;
+  const anyHold = canHoldAny && wantsAny && !onScreen;
   const held = useHeld();
   /** After a smart cube stopped the timer: first "Solved" for a moment, and then maybe waiting for the next case. */
   const [after, setAfter] = useState<'solved' | 'waiting' | null>(null);
@@ -131,7 +133,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
     setAfter(null);
     setSolved(null);
     // The next one may still be on its way, and until then this one has to be there from the start.
-    if (byKeyboard) scrambleTyped();
+    if (onScreen) scrambleTyped();
     line.next();
   };
   const goBack = () => {
@@ -143,10 +145,10 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
   useEffect(() => line.start(), [line]);
 
   const { following, status: follow } = useFollowing({
-    view: cube, scramble: current, isDone, skip, anyHold, attempt, hidden: isReplaying || byKeyboard, wanted: after === null && !done,
+    view: cube, scramble: current, isDone, skip, anyHold, attempt, hidden: isReplaying || onScreen, wanted: after === null && !done,
     mayStart: () => {
       const { phase: now } = timer.current!;
-      return after === null && !isReplaying && !byKeyboard && (inspection ? now === 'inspecting' : startOnTurn && now !== 'running' && now !== 'stopped');
+      return after === null && !isReplaying && !onScreen && (inspection ? now === 'inspecting' : startOnTurn && now !== 'running' && now !== 'stopped');
     },
     onStart: (at) => {
       line.stay();
@@ -164,21 +166,21 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
   });
 
   /** Only while a scramble is followed, and that can be in any hold. */
-  const known = byKeyboard ? null : holdText(follow);
+  const known = onScreen ? null : holdText(follow);
   const isHeldKnown = known !== null && follow!.held !== null;
 
   // From the first press until it is done, nothing else takes over, even when a smart cube connects in the meantime.
-  useLayoutEffect(() => setSolving(phase !== 'idle' || after === 'solved' ? (byKeyboard ? 'keyboard' : 'cube') : null), [phase, after, byKeyboard]);
+  useLayoutEffect(() => setSolving(phase !== 'idle' || after === 'solved' ? (onScreen ? 'screen' : 'cube') : null), [phase, after, onScreen]);
   useLayoutEffect(() => () => setSolving(null), []);
 
   const typed = useRef(new TypedCube());
-  /** The keyboard's cube, scrambled and untouched. */
+  /** The cube on screen, scrambled and untouched. */
   const scrambleTyped = () => {
     typed.current = new TypedCube(current?.state);
     cube.current?.setState(typed.current.state);
   };
-  const showTyped = useEffectEvent(() => { if (byKeyboard && !isReplaying) scrambleTyped(); });
-  useLayoutEffect(() => showTyped(), [byKeyboard, isReplaying, current]);
+  const showTyped = useEffectEvent(() => { if (onScreen && !isReplaying) scrambleTyped(); });
+  useLayoutEffect(() => showTyped(), [onScreen, isReplaying, current]);
   const spin = (move: Move, at: number) => {
     cube.current?.turn(move, Math.min(turnTime(getApp().settings.speed), TYPED_TURN), () => {});
     const clock = timer.current!;
@@ -186,10 +188,12 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
     clock.stopAt(at, null);
     if (!inspection) setAfter('solved');
   };
-  useKeyboardTurns({
+  const canTurn = () => Boolean(current) && !isReplaying && !after && !(done && timer.current!.phase === 'idle');
+  useTurns({
+    canTurn,
     turn(move, at) {
       const clock = timer.current!;
-      if (!current || isReplaying || after || (done && clock.phase === 'idle')) return;
+      if (!canTurn()) return;
       // Rotating the cube first is only looking at it.
       if (clock.phase !== 'running' && !isRotation(move)) {
         line.stay();
@@ -212,7 +216,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
   });
 
   const goOn = useEffectEvent(() => {
-    if (skip && !autoNext && !byKeyboard) setAfter('waiting');
+    if (skip && !autoNext && !onScreen) setAfter('waiting');
     else goNext();
   });
   useEffect(() => {
@@ -228,10 +232,10 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
     const scramble = solving.current!;
     following.current!.end();
     const recording = following.current!.takeRecording();
-    const moves = byKeyboard ? typed.current.count : recording && !recording.incomplete ? countMoves(recording.moves.map((m) => m.move)) : 0;
+    const moves = onScreen ? typed.current.count : recording && !recording.incomplete ? countMoves(recording.moves.map((m) => m.move)) : 0;
     addSolve(page, input, {
       // From an unsolved cube that is held in another way, the one on screen leads somewhere else.
-      time, scramble: ((!byKeyboard && following.current!.scrambled) || scramble.moves).join(' '), ...details?.(scramble),
+      time, scramble: ((!onScreen && following.current!.scrambled) || scramble.moves).join(' '), ...details?.(scramble),
       ...(looked !== null && { inspection: looked, penalty: inspectionPenalty(looked, inspection!.competition) }),
       ...(isLate.current && { isLate: true }),
       ...(inspection && moves > 0 && { moves }),
@@ -261,7 +265,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
     setTiming(next === 'running' || next === 'inspecting' ? next : null);
     if (next === 'inspecting' || next === 'running') inspection?.onStart();
     // The timer says so before it says that the solve is finished.
-    if (next === 'idle' && byKeyboard) queueMicrotask(() => { if (!isFinished.current) scrambleTyped(); });
+    if (next === 'idle' && onScreen) queueMicrotask(() => { if (!isFinished.current) scrambleTyped(); });
     if (next !== 'idle') isFinished.current = false;
   });
   const inspects = inspection !== undefined;
@@ -297,10 +301,10 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
       e.preventDefault();
       if (e.repeat || after === 'solved' || (!current && clock.phase === 'idle')) return;
       // The first turn starts the timer, and the last one stops it.
-      if (byKeyboard && (!inspection || clock.phase !== 'idle')) return;
+      if (onScreen && (!inspection || clock.phase !== 'idle')) return;
       if (clock.phase === 'idle') {
         // With a cube, there is nothing to time before it is scrambled.
-        if (!done && !after && live && !byKeyboard && follow?.mode !== 'ready') return;
+        if (!done && !after && live && !onScreen && follow?.mode !== 'ready') return;
         if (done || after) {
           goNext();
           return;
@@ -312,7 +316,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
       return;
     }
     if (isForButton(e)) return;
-    if (id === 'restart' && (timing || (byKeyboard && after !== 'solved'))) {
+    if (id === 'restart' && (timing || (onScreen && after !== 'solved'))) {
       e.preventDefault();
       if (timing) clock.cancel();
       else {
@@ -347,7 +351,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
 
   // From the first press on, nothing may change what is being solved.
   const busy = phase !== 'idle';
-  const scramble = <ScramblePanel scramble={current} below={scrambleBelow} hasPrevious={hasPrevious} problem={problem} waiting={waiting} busy={busy} follow={byKeyboard ? null : follow} onPrevious={goBack} onNext={goNext} />;
+  const scramble = <ScramblePanel scramble={current} below={scrambleBelow} hasPrevious={hasPrevious} problem={problem} waiting={waiting} busy={busy} follow={onScreen ? null : follow} onPrevious={goBack} onNext={goNext} />;
   return (
     <ReviewContext value={review}>
     <div className="with-side-panel">
@@ -355,7 +359,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
       <div className="timer-side">
         {!scrambleBelow && scramble}
         <div className="panel solving">
-          <CubeStage cube={cube} matters={matters} glow={isHeldKnown ? TOP_AND_FRONT : glow} pulses={isHeldKnown} held={anyHold && follow ? held : undefined} canHoldAny={canHoldAny} still={byKeyboard} keyboard={inspection ? 'Try your own solution on screen.' : 'No real cube needed. The timer starts on your first turn.'}>
+          <CubeStage cube={cube} matters={matters} glow={isHeldKnown ? TOP_AND_FRONT : glow} pulses={isHeldKnown} held={anyHold && follow ? held : undefined} canHoldAny={canHoldAny} still={onScreen} keyboard={inspection ? 'Try your own solution on screen.' : 'No real cube needed. The timer starts on your first turn.'}>
             {known && <div className={`known-hold ${isHeldKnown ? 'found' : ''}`} role="status">{known}</div>}
             {hint && <div className="stage-hint" inert={timing}>{hint}</div>}
             {inspection && current && inspection.corner(current, done)}
@@ -364,8 +368,8 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
           {scrambleBelow && scramble}
           <div ref={area} className={`timer-area ${inspection ? 'with-inspection' : ''}`}>
             {inspection && timing && <div className="phase">{phase === 'inspecting' ? 'Inspection' : 'Solve'}</div>}
-            <TimerFace phase={phase} timer={timer} last={solves.length ? resultOf(solves[solves.length - 1]) : 0} inspection={inspection} words={words(phase, { follow, live, after, done, startOnTurn, inspects, byKeyboard })} />
-            {(inspection || byKeyboard || (live && follow?.mode === 'solving')) && timing
+            <TimerFace phase={phase} timer={timer} last={solves.length ? resultOf(solves[solves.length - 1]) : 0} inspection={inspection} words={words(phase, { follow, live, after, done, startOnTurn, inspects, screenWith })} />
+            {(inspection || onScreen || (live && follow?.mode === 'solving')) && timing
               ? <div className="give-up"><GiveUp onClick={() => timer.current?.cancel()} /></div>
               : <Averages solves={solves} timing={timing} inspects={inspects} onGiveUp={() => timer.current?.cancel()} />}
           </div>

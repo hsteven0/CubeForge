@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
+import type { CubeView } from '../cube3d/CubeView.ts';
 import type { Move } from '../cube/notation.ts';
 import { writeMove } from '../cube/notation.ts';
 import { isForButton, readKey, useKeyboard } from '../keys/keyboard.ts';
@@ -7,6 +8,7 @@ import type { PlayerStatus } from '../playback/Player.ts';
 import { changeSettings, useApp } from '../state/appStore.ts';
 import { SpeedSlider } from './controls.tsx';
 import { Icon } from './Icon.tsx';
+import { useTileFill } from './useTileFill.ts';
 
 /** Whatever these buttons work on: an algorithm, or the replay of a solve. */
 export interface Playable {
@@ -22,18 +24,20 @@ interface Props {
 }
 
 /** Tiles of an algorithm that follow along. Clicking one goes there. */
-export function MoveTiles({ moves, status: { step, goal, back, half }, act, movesHidden = false }: Props & { moves: readonly Move[]; movesHidden?: boolean }) {
+export function MoveTiles({ cube, moves, status: { step, goal, back, half, fill }, act, movesHidden = false }: Props & { cube: RefObject<CubeView | null>; moves: readonly Move[]; movesHidden?: boolean }) {
   const { wide, keys } = useApp((s) => s.settings);
   const typing = useKeyboard();
+  const box = useRef<HTMLDivElement>(null);
+  useTileFill(box, cube, fill);
   return (
-    <div className={`tiles ${typing ? 'with-keys' : ''}`}>
+    <div ref={box} className={`tiles ${typing ? 'with-keys' : ''}`}>
       {moves.map((move, i) => {
         const number = i + 1;
         const state = number === step ? 'now' : number === goal ? 'goal' : number < step ? 'done' : number === step + 1 ? (half ? 'half' : back.length ? 'bad' : '') : '';
         const hidden = movesHidden && number > step && number !== goal;
         const hint = number === goal && number !== step ? 'Stopping here' : number === step ? 'Undo this move' : 'Go to this move';
         return (
-          <button key={i} className={`tile ${state} ${hidden ? 'hidden' : ''}`} title={hint} aria-label={hidden ? `Hidden move ${number}` : undefined}
+          <button key={i} data-number={number} className={`tile ${number === fill?.tile ? 'fills' : state} ${hidden ? 'hidden' : ''}`} title={hint} aria-label={hidden ? `Hidden move ${number}` : undefined}
             onClick={act((p) => p.clickMove(number))}>
             {writeMove(move, wide)}{typing && <small>{keysFor(keys, move)}</small>}
           </button>
@@ -44,14 +48,14 @@ export function MoveTiles({ moves, status: { step, goal, back, half }, act, move
 }
 
 /** Play, pause, step and speed. A replay has a `slider` of its own. */
-export function PlayerBar({ status: { step, length, playing, back, followed }, act, fromMemory = false, slider }: Props & { fromMemory?: boolean; slider?: ReactNode }) {
+export function PlayerBar({ status: { step, length, playing, back, followed, held }, act, fromMemory = false, slider }: Props & { fromMemory?: boolean; slider?: ReactNode }) {
   const speed = useApp((s) => s.settings.speed);
   return (
     <div className="player">
       <button className="icon-button" aria-label="Back to start" title="Back to start" disabled={!step} onClick={act((p) => p.rewind())}><Icon name="rewind" /></button>
       <button className="icon-button" aria-label="Undo one move" title="Undo one move" disabled={!step} onClick={act((p) => p.stepBy(-1))}><Icon name="back" /></button>
       <button className="icon-button play" onClick={act((p) => p.togglePlay())}>
-        <Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : step >= length ? 'Play again' : 'Play'}
+        <Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : step >= length && !held ? 'Play again' : 'Play'}
       </button>
       <button className="icon-button" aria-label="Next move" title="Next move" disabled={step >= length} onClick={act((p) => p.stepBy(1))}><Icon name="forward" /></button>
       {back.length ? <span className="position bad">Undo {back.slice(0, 2).join(' ')}{back.length > 2 && ' …'}</span>

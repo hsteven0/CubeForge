@@ -1,4 +1,5 @@
 // Turns the cube with the keyboard on every page, solves with it, and changes the keys. Works in Chrome and in the real app.
+import { reopen } from './chrome.ts';
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
 import { applyMove, applyMoves, type CubeState, ROTATIONS, SOLVED, turnBack } from '../src/cube/cube.ts';
@@ -22,7 +23,17 @@ const idle = (page: Page) => page.locator('.timer.idle').waitFor();
 export const picture = cubePicture;
 const looksLike = (page: Page, wanted: string, what: string) => waitFor(what, async () => (await picture(page)) === wanted, 1500);
 export const scramble = async (page: Page): Promise<Move[]> => (await page.locator('.scramble .tiles').getAttribute('aria-label'))!.replace('Scramble: ', '').split(' ');
-export const isOn = async (page: Page) => (await page.locator('.stage-tools .keyboard').innerText()).trim() === 'Keyboard on';
+/** The button that opens the menu for the keyboard. In 2.0.0 it was called "Keyboard", since then "Controls", with the mouse in it too. */
+export const controls = (page: Page) => page.locator('.stage-tools :is(.keyboard, .controls)');
+export async function isOn(page: Page): Promise<boolean> {
+  const name = (await controls(page).innerText()).trim();
+  if (name !== 'Controls') return name === 'Keyboard on';
+  if (await page.locator('.key-guide, .tiles.with-keys').count()) return true;
+  // Nothing on the page says so, so the menu has to.
+  if (!(await controls(page).evaluate((e) => e.closest('[inert]') === null))) return false;
+  await controls(page).click(); const on = (await page.locator('.keyboard-menu [role=switch][aria-checked=true]', { hasText: 'keyboard' }).count()) > 0; await page.keyboard.press('Escape');
+  return on;
+}
 export async function switchOn(page: Page, on = true): Promise<void> {
   await page.locator('h1').click();
   if ((await isOn(page)) !== on) await page.keyboard.press('Backquote');
@@ -79,9 +90,9 @@ export async function useKeyboardEverywhere(page: Page): Promise<string[]> {
   const { did, step } = steps(page);
   await step('off at first: the menu explains it, and keys don’t turn anything', async () => {
     await openPage(page, 'OLL'); assert.equal(await isOn(page), false); await page.keyboard.press('KeyI'); assert.equal(await position(page), 'Move 0 of 11');
-    await button(page, 'Keyboard').click(); const menu = page.locator('.keyboard-menu');
+    await controls(page).click(); const menu = page.locator('.keyboard-menu');
     assert.match(await menu.innerText(), /Turn the cube with my keyboard\s+Type the algorithm and the tiles follow along\.[^]*Based on csTimer’s virtual cube keys\./); assert.equal(await menu.locator('.cap').count(), 32);
-    await menu.locator('.toggle').click(); assert.equal(await isOn(page), true); assert.equal(await menu.count(), 0); assert.equal(await page.locator('.key-guide').count(), 1);
+    await menu.locator('.toggle', { hasText: 'keyboard' }).click(); assert.equal(await isOn(page), true); assert.equal(await menu.count(), 0); assert.equal(await page.locator('.key-guide').count(), 1);
   });
   await step('Algorithm tab: every one of the 32 keys turns what it says, and Backspace takes it back', async () => {
     for (const id of TURN_IDS) {
@@ -135,7 +146,7 @@ export async function useKeyboardSolves(page: Page): Promise<string[]> {
   const random = seededRandom(77);
   await step('Solve: the first turn starts it, the last one stops it, and it lands in a session of its own', async () => {
     await openPage(page, 'Solve'); await ready(page); await switchOn(page); assert.equal(await said(page), 'Solve it with your keyboard. The timer starts on your first turn'); assert.equal(await session(page), 'Keyboard 1 ▾');
-    assert.match(await page.locator('.session').innerText(), /Keyboard times are kept apart from your real solves\./); assert.ok(!/csTimer/.test(await page.locator('.session').innerText()));
+    assert.match(await page.locator('.session').innerText(), /Times on screen are kept apart from your real solves\./); assert.ok(!/csTimer/.test(await page.locator('.session').innerText()));
     await page.keyboard.press('Space'); await page.waitForTimeout(650); assert.equal(await page.locator('.timer.idle').count(), 1, 'Space does nothing here');
     for (let i = 1; i <= 4; i++) {
       const before = await scramble(page); await solveTyped(page, GOALS.solve, random); assert.equal(await said(page), 'Solved'); await page.keyboard.press('KeyI');
@@ -221,7 +232,7 @@ export async function useKeySettings(page: Page): Promise<string[]> {
     await openPage(page, 'OLL'); await page.getByRole('tab', { name: 'Algorithm' }).click(); assert.equal(await page.locator('.tiles .tile small').first().innerText(), '1'); await page.keyboard.press('Digit1'); assert.equal(await position(page), 'Move 1 of 11'); await page.keyboard.press('KeyF'); await page.keyboard.press('KeyD'); assert.equal(await position(page), "Undo L' U");
   });
   await step('all of it is still there after opening the app again', async () => {
-    await page.reload(); await page.locator('.case-row').first().waitFor(); assert.ok(await isOn(page)); assert.equal(await page.locator('.tiles .tile small').first().innerText(), '1');
+    await reopen(page); assert.ok(await isOn(page)); assert.equal(await page.locator('.tiles .tile small').first().innerText(), '1');
     await settings('Keyboard'); assert.equal(await keyFor('U').innerText(), 'I'); await button(page, 'Reset all keys').click(); assert.equal(await message(), 'All keys are back to their defaults.');
     for (const id of TURN_IDS) assert.equal(await keyFor(id).innerText(), keyName(DEFAULT_KEYS[id]), id);
   });
@@ -251,7 +262,7 @@ export async function useKeyGuide(page: Page): Promise<string[]> {
   await step('dragging, also far outside, and it is still there after opening the app again', async () => {
     let b = await box(); await drag(b.x + 40, b.y + 18, 300, 200); b = await inside('dragged'); assert.ok(Math.abs(b.x - 260) < 3 && Math.abs(b.y - 182) < 3, JSON.stringify(b));
     for (const [x, y] of [[-500, -500], [3000, 3000], [-200, 3000], [3000, -50]]) { b = await box(); await drag(b.x + 40, b.y + 18, x, y); await inside(`to ${x}, ${y}`); }
-    b = await box(); await drag(b.x + 40, b.y + 18, 340, 300); b = await box(); await page.reload(); await page.locator('.case-row').first().waitFor(); const again = await box(); assert.ok(Math.abs(b.x - again.x) < 1.5 && Math.abs(b.y - again.y) < 1.5);
+    b = await box(); await drag(b.x + 40, b.y + 18, 340, 300); b = await box(); await reopen(page); const again = await box(); assert.ok(Math.abs(b.x - again.x) < 1.5 && Math.abs(b.y - again.y) < 1.5);
   });
   await step('pulling every edge and corner resizes it, and the other side stays', async () => {
     for (const [px, py, dx, dy] of [[1, 0.5, 60, 0], [0, 0.5, -50, 0], [0.5, 1, 0, 40], [0.5, 0, 0, -30], [1, 1, 50, 50], [0, 0, 40, 30], [1, 0, -40, 20], [0, 1, 30, -20]]) {
@@ -265,7 +276,7 @@ export async function useKeyGuide(page: Page): Promise<string[]> {
     await drag(b.x + 40, b.y + 18, 200, 200); await guide.locator('.cap').first().click({ button: 'right' }); b = await box(); assert.equal(Math.round(size.width - b.x - b.width), 13);
   });
   await step('hide it, show it with the Keyboard button, and switch off from it', async () => {
-    await guide.getByRole('button', { name: 'Hide key guide' }).click(); assert.equal(await guide.count(), 0); assert.ok(await isOn(page)); await button(page, 'Keyboard on').click(); assert.equal(await guide.count(), 1); await button(page, 'Keyboard on').click(); assert.equal(await guide.count(), 0);
+    await guide.getByRole('button', { name: 'Hide key guide' }).click(); assert.equal(await guide.count(), 0); assert.ok(await isOn(page)); const guideButton = async (name: string) => { await controls(page).click(); await page.locator('.keyboard-menu').getByRole('button', { name }).click(); await page.keyboard.press('Escape'); }; await guideButton('Show key guide'); assert.equal(await guide.count(), 1); await guideButton('Hide key guide'); assert.equal(await guide.count(), 0); await guideButton('Show key guide');
     await page.keyboard.press('Backquote'); await page.keyboard.press('Backquote'); assert.equal(await guide.count(), 1, 'switching on shows it'); await guide.getByRole('switch').click(); assert.equal(await isOn(page), false); assert.equal(await guide.count(), 0);
   });
   return did;
@@ -282,7 +293,7 @@ export async function useSmartAndKeyboard(page: Page): Promise<string[]> {
     await openPage(page, 'Solve'); await ready(page); await switchOn(page); await connect(page); await openPage(page, 'Solve'); await waitFor('the live cube', async () => (await tag()) === 'Live cube');
     assert.equal(await isOn(page), false); assert.equal(await page.locator('.key-guide').count(), 0); assert.equal(await session(page), 'Session 1 ▾'); await page.waitForTimeout(150);
     const before = await picture(page); await page.keyboard.press('KeyI'); await page.keyboard.press('Backquote'); await page.waitForTimeout(150); assert.equal(await picture(page), before);
-    await button(page, 'Keyboard').click(); assert.match(await page.locator('.keyboard-menu').innerText(), /^Keyboard control\s+Your smart cube is controlling the cube right now\. Disconnect it to use the keyboard\.$/); await page.keyboard.press('Escape');
+    await controls(page).click(); assert.match(await page.locator('.keyboard-menu').innerText(), /^Controls\s+Your smart cube is controlling the cube right now\. Disconnect it to use the mouse or the keyboard\.$/); await page.keyboard.press('Escape');
     await openPage(page, 'Settings'); await page.getByRole('tab', { name: 'Keyboard' }).click(); await openPage(page, 'Solve');
   });
   await step('the cube comes back in the middle of a keyboard solve: neither one disturbs the other', async () => {

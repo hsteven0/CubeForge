@@ -1,23 +1,28 @@
-// Turning the cube with the keyboard. One listener for the whole app hears the keys and passes turns to the page on screen.
+// Turning the cube on screen, with the keyboard or the mouse. One listener for the whole app hears the keys and passes turns to the page on
+// screen. Turns of the mouse come from the cube itself, and go the same way.
 
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import type { Move } from '../cube/notation.ts';
-import { changeSettings, getApp, useApp } from '../state/appStore.ts';
+import { changeSettings, getApp, mouseSwitch, type Settings, useApp } from '../state/appStore.ts';
 import { smartCube, useIsLive } from '../state/smartCube.ts';
 import { idOf, isTurn, type KeyId } from './keys.ts';
 
 interface Page {
-  /** `at` is the time of the key itself. */
-  turn(move: Move, at: number): void;
+  /** `at` is the time of the key itself, or of letting go of the mouse. */
+  turn(move: Move, at: number, isByMouse?: boolean): void;
   undo(at: number): void;
-  /** Keyboard control is about to be switched. Returns false to keep it as it is. */
+  /** Whether a turn would do anything now. */
+  canTurn?(): boolean;
+  /** Someone took hold of a layer, so whatever turns by itself has to stop. */
+  grab?(): void;
+  /** The keyboard or the mouse is about to be switched. Returns false to keep it as it is. */
   switching?(): boolean;
 }
 let page: Page | null = null;
 
 /** What a solve in progress is done with. Until it ends, nothing else takes over. */
-export type Hands = 'keyboard' | 'cube';
-let solving: Hands | null = null;
+export type SolvedOn = 'screen' | 'cube';
+let solving: SolvedOn | null = null;
 let pressed: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -26,12 +31,12 @@ const subscribe = (listener: () => void) => {
 };
 const changed = () => listeners.forEach((l) => l());
 
-export function setSolving(next: Hands | null): void {
+export function setSolving(next: SolvedOn | null): void {
   if (solving === next) return;
   solving = next;
   changed();
 }
-/** While a replay is on screen, nothing can be turned. */
+/** While a replay, a film or something else without turns is on screen. The key guide is gone then. */
 let replaying = false;
 export function setReplaying(now: boolean): void {
   replaying = now;
@@ -44,28 +49,60 @@ const press = (next: ReadonlySet<string>) => {
   changed();
 };
 
-/** Whether the keyboard turns the cube now. A smart cube goes first. */
-export function useKeyboard(): boolean {
-  const wanted = useApp((s) => s.settings.keyboard);
+/** A smart cube goes first, unless a solve on screen is running. */
+function useIsFree(): boolean {
   const live = useIsLive();
   const now = useSyncExternalStore(subscribe, () => solving);
-  return now ? now === 'keyboard' : wanted && !live;
+  return now ? now === 'screen' : !live;
+}
+const wantsMouse = (settings: Settings) => settings.mouse[mouseSwitch(settings)];
+/** Whether the keyboard turns the cube now. */
+export function useKeyboard(): boolean {
+  const wanted = useApp((s) => s.settings.keyboard);
+  return useIsFree() && wanted;
+}
+/** Whether the mouse does. */
+export function useMouse(): boolean {
+  const wanted = useApp((s) => wantsMouse(s.settings));
+  return useIsFree() && wanted;
+}
+/** What someone turns the cube on screen with, for a sentence. Null when the real cube is what gets solved. */
+export function useOnScreen(): string | null {
+  const [keyboard, mouse] = [useKeyboard(), useMouse()];
+  return keyboard && mouse ? 'your keyboard or mouse' : keyboard ? 'your keyboard' : mouse ? 'your mouse' : null;
 }
 const isLive = () => smartCube.status.phase === 'connected';
-const isOn = () => (solving ? solving === 'keyboard' : getApp().settings.keyboard && !isLive());
+const isFree = () => (solving ? solving === 'screen' : !isLive());
+const isKeyboardOn = () => isFree() && getApp().settings.keyboard;
+const isMouseOn = () => isFree() && wantsMouse(getApp().settings);
 export const usePressed = () => useSyncExternalStore(subscribe, () => pressed);
 
 /** The page on screen gets the turns. */
-export function useKeyboardTurns({ turn, undo, switching = () => true }: Page): void {
-  const events: Page = { turn: useEffectEvent(turn), undo: useEffectEvent(undo), switching: useEffectEvent(switching) };
+export function useTurns({ turn, undo, canTurn = () => true, grab = () => {}, switching = () => true }: Page): void {
+  const events = { turn: useEffectEvent(turn), undo: useEffectEvent(undo), canTurn: useEffectEvent(canTurn), grab: useEffectEvent(grab), switching: useEffectEvent(switching) };
   useEffect(() => {
-    const mine: Page = { turn: (m, at) => events.turn(m, at), undo: (at) => events.undo(at), switching: () => events.switching!() };
+    const mine: Page = { turn: (m, at, isByMouse) => events.turn(m, at, isByMouse), undo: (at) => events.undo(at), canTurn: () => events.canTurn(), grab: () => events.grab(), switching: () => events.switching() };
     page = mine;
     return () => { if (page === mine) page = null; };
   }, []);
 }
 
+/** What the mouse does with the page on screen. */
+export const mouseTurns = {
+  canTurn: () => isMouseOn() && page?.canTurn?.() === true,
+  grab: () => page?.grab?.(),
+  turn: (move: Move, at: number) => page?.turn(move, at, true),
+};
+
 /** On or off, unless a smart cube is in charge. It gives up a solve that is running. */
+export function switchMouse(): void {
+  if (isLive() || page?.switching?.() === false) return;
+  const { settings } = getApp();
+  const which = mouseSwitch(settings);
+  changeSettings({ mouse: { ...settings.mouse, [which]: !settings.mouse[which] } });
+}
+
+/** The same for the keyboard. */
 export function switchKeyboard(): void {
   if (isLive() || page?.switching?.() === false) return;
   const { keyboard, guide } = getApp().settings;
@@ -82,7 +119,7 @@ export function readKey(e: KeyboardEvent): KeyId | undefined {
 /** Space and Enter press the button that has the focus. Then they do nothing else. */
 export const isForButton = (e: KeyboardEvent) => (e.code === 'Space' || e.code === 'Enter') && e.target instanceof Element && e.target.closest('button') !== null;
 
-/** Turning goes on while the keyboard menu is open. It closes by itself. */
+/** Turning goes on while the menu with the controls is open. It closes by itself. */
 export const KEYBOARD_MENU = 'keyboard-menu';
 const isBlocked = () => document.querySelector(`.popup:not(.${KEYBOARD_MENU})`) !== null;
 
@@ -97,10 +134,10 @@ export function useKeyboardListener(active: boolean): void {
       if (!id) return;
       if (isTurn(id)) {
         if (!pressed.has(e.code)) press(new Set(pressed).add(e.code));
-        if (!isOn() || !page || isBlocked()) return;
+        if (!isKeyboardOn() || !page || isBlocked()) return;
         e.preventDefault();
         if (!e.repeat) page.turn(id, e.timeStamp);
-      } else if (id === 'undo' && isOn() && page && !isBlocked() && !isForButton(e)) {
+      } else if (id === 'undo' && (isKeyboardOn() || isMouseOn()) && page && !isBlocked() && !isForButton(e)) {
         e.preventDefault();
         page.undo(e.timeStamp);
       } else if (id === 'keyboard' && !document.querySelector('.popup') && !isForButton(e)) {

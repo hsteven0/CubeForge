@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { useApp } from '../../../state/appStore.ts';
 import { lastRecorded } from '../../../state/recordings.ts';
-import { useSmartCube } from '../../../state/smartCube.ts';
+import { canConnect, ONLY_WINDOWS, useSmartCube } from '../../../state/smartCube.ts';
 import { OpenPage } from '../../openPage.ts';
 import { dateText } from '../SolveDetails.tsx';
 import { BreakdownPanel, Message } from './BreakdownPanel.tsx';
@@ -22,7 +22,8 @@ export function LastSolve() {
           <Message title="See how your solve broke down">
             With a GAN smart cube, CubeForge records every turn and splits your solve into Cross, F2L, OLL and PLL.
             <br /><br />
-            <button className="button primary" onClick={() => openPage('smart')}>Connect a smart cube</button>
+            <button className="button primary" disabled={!canConnect} onClick={() => openPage('smart')}>Connect a smart cube</button>
+            {!canConnect && <><br /><br />{ONLY_WINDOWS}</>}
           </Message>
         )}
     </div>

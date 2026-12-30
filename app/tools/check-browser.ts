@@ -1,5 +1,5 @@
 // Runs the page in Chrome, against `npm run preview`.
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { useOllPage } from './use-page.ts';
 
 const browser = await chromium.launch({ channel: 'chrome' });

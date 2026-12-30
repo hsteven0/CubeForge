@@ -1,9 +1,15 @@
 import { type RefObject, useLayoutEffect } from 'react';
+import type { Rotation } from '../cube3d/camera.ts';
 import type { CubeView } from '../cube3d/CubeView.ts';
 import { smartCube } from '../state/smartCube.ts';
 
-/** Turns the cube on screen the way the real one is held. It only draws while something moves. */
-export function useLiveRotation(view: RefObject<CubeView | null>, active: boolean): void {
+const asChosen = () => smartCube.rotation();
+
+/**
+ * Turns the cube on screen the way the real one is held. It only draws while something moves. `rotation` is for a cube that isn't drawn as chosen in
+ * the settings, and has to stay the same function.
+ */
+export function useLiveRotation(view: RefObject<CubeView | null>, active: boolean, rotation: () => Rotation | null = asChosen): void {
   useLayoutEffect(() => {
     if (!active) {
       view.current?.setRotation(null);
@@ -12,7 +18,7 @@ export function useLiveRotation(view: RefObject<CubeView | null>, active: boolea
     let frame = 0;
     const glide = () => {
       frame = 0;
-      view.current?.setRotation(smartCube.rotation());
+      view.current?.setRotation(rotation());
       if (smartCube.isGliding()) frame = requestAnimationFrame(glide);
     };
     const start = () => { frame ||= requestAnimationFrame(glide); };
@@ -22,5 +28,5 @@ export function useLiveRotation(view: RefObject<CubeView | null>, active: boolea
       cancelAnimationFrame(frame);
       stops.forEach((s) => s());
     };
-  }, [view, active]);
+  }, [view, active, rotation]);
 }

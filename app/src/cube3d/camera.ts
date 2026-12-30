@@ -25,7 +25,11 @@ export const times = (m: Matrix, v: Vec): Vec => [dot(m[0], v), dot(m[1], v), do
 export const timesBack = (m: Matrix, v: Vec): Vec => add(add([m[0][0] * v[0], m[0][1] * v[0], m[0][2] * v[0]], m[1], v[1]), m[2], v[2]);
 
 /** Where you look from. Angles are in degrees. */
-export interface Angle { yaw: number; pitch: number; distance: number }
+export interface Angle {
+  yaw: number; pitch: number; distance: number;
+  /** How much bigger the cube is, from the same distance. Films use it. */
+  size?: number;
+}
 
 /** The front and right sides equally, from above. */
 export const DEFAULT_ANGLE: Angle = { yaw: 45, pitch: 35.264, distance: 13.86 };
@@ -39,12 +43,12 @@ export function zoomed(angle: Angle, steps: number): Angle {
 }
 
 /** Fits the width at 45 degrees, but never grows so big that the cube touches the top. */
-const fittingZoom = (width: number, height: number) => Math.min(width / 2 / Math.tan(Math.PI / 8), height * 2.55);
+export const fittingZoom = (width: number, height: number) => Math.min(width / 2 / Math.tan(Math.PI / 8), height * 2.55);
 
 /** The way you look, and how big things get. Every drawing of the cube uses these same numbers. */
 export interface View { towards: Vec; right: Vec; up: Vec; distance: number; zoom: number }
 
-export function viewOf({ yaw, pitch, distance }: Angle, width: number, height: number, zoom = fittingZoom(width, height)): View {
+export function viewOf({ yaw, pitch, distance, size = 1 }: Angle, width: number, height: number, zoom = fittingZoom(width, height) * size): View {
   const a = (yaw * Math.PI) / 180;
   const b = (pitch * Math.PI) / 180;
   return {

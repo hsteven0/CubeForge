@@ -80,7 +80,7 @@ test('on the Algorithm tab the tiles follow every built-in kind of move, half tu
     const moves = parseAlgorithm(text);
     let status: PlayerStatus = NOT_PLAYING;
     let state = '';
-    const player = new Player({ setState: (s) => { state = s; }, turn: (m, _, done) => { state = applyMoves(state, [m]); done(); }, finish: () => {} }, () => 100, (s) => { status = s; });
+    const player = new Player({ setState: (s) => { state = s; }, turn: (m, _, done) => { state = applyMoves(state, [m]); done(); }, finish: () => {}, hold: () => false, resume: () => {}, reverse: () => {} }, () => 100, (s) => { status = s; });
     player.load(startOf(moves), moves);
     let typed = 0;
     moves.forEach((move, i) => {

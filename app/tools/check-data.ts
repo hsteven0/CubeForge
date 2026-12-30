@@ -1,6 +1,6 @@
 // Import, export and backups on the website, in Chrome against `npm run preview`. All windows at the same time.
 // Usage: node tools/check-data.ts [cstimer|exports|backups]
-import { chromium, type Page } from 'playwright-core';
+import { chromium } from './chrome.ts'; import type { Page } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 import { type Download, readText, useBackups, useCsTimer, useExports } from './use-data.ts';
 

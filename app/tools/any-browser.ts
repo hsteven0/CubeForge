@@ -1,6 +1,6 @@
 // The same few actions in Chrome, Edge and the installed Firefox. Each has a new, empty profile that is deleted afterwards.
 import { spawn } from 'node:child_process'; import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { chromium } from 'playwright-core';
-export interface Tab { goto(url: string): Promise<void>; /** Runs in the page. It can wait for something. */ js<T = unknown>(code: string): Promise<T>; down(key: string): Promise<void>; up(key: string): Promise<void>; picture(path: string): Promise<void>; close(): Promise<void>; problems: string[] }
+export interface Tab { goto(url: string): Promise<void>; /** Runs in the page. It can wait for something. */ js<T = unknown>(code: string): Promise<T>; down(key: string): Promise<void>; up(key: string): Promise<void>; picture(path: string): Promise<void>; /** Presses at the first point, moves along the others and lets go. With `finger` it's a touch, only in Chrome. */ drag(points: readonly (readonly [x: number, y: number])[], finger?: boolean): Promise<void>; close(): Promise<void>; problems: string[] }
 export interface AnyBrowser { name: string; tab(): Promise<Tab>; close(): Promise<void> }
 const SIZE = { width: 1280, height: 760 };
 const KEYS: Record<string, string> = { Space: ' ', Enter: '\uE007', ArrowRight: '\uE014', Escape: '\uE00C' };
@@ -8,7 +8,13 @@ export async function openBrowser(name: 'chrome' | 'msedge' | 'firefox', phone =
   if (name !== 'firefox') {
     const b = await chromium.launch({ channel: name }); const c = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: SIZE, acceptDownloads: true });
     return { name, close: () => b.close(), async tab() { const p = await c.newPage(); const problems: string[] = []; p.on('pageerror', (e) => problems.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); }); p.on('request', (r) => { if (!r.url().startsWith('http://localhost:') && !/^(blob|data):/.test(r.url())) problems.push(`asked ${r.url()}`); });
-      return { problems, goto: async (url) => void (await p.goto(url)), js: (code) => p.evaluate(code) as never, down: (k) => p.keyboard.down(k), up: (k) => p.keyboard.up(k), picture: async (path) => void (await p.screenshot({ path })), close: () => p.close() }; } };
+      return { problems, goto: async (url) => void (await p.goto(url)), js: (code) => p.evaluate(code) as never, down: (k) => p.keyboard.down(k), up: (k) => p.keyboard.up(k), picture: async (path) => void (await p.screenshot({ path })), close: () => p.close(),
+        async drag(points, finger) {
+          const [[x, y], ...way] = points;
+          if (!finger) { await p.mouse.move(x, y); await p.mouse.down(); for (const [a, b] of way) { await p.mouse.move(a, b); await p.waitForTimeout(12); } await p.mouse.up(); return; }
+          const cdp = await c.newCDPSession(p); const touch = (type: string, at: readonly (readonly [number, number])[]) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: at.map(([a, b]) => ({ x: a, y: b })) });
+          await touch('touchStart', [[x, y]]); for (const at of way) { await touch('touchMove', [at]); await p.waitForTimeout(12); } await touch('touchEnd', []); await cdp.detach();
+        } }; } };
   }
   const profile = mkdtempSync(join(tmpdir(), 'cubeforge-firefox-')); const port = 9700 + Math.floor(Math.random() * 200);
   writeFileSync(join(profile, 'user.js'), ['browser.shell.checkDefaultBrowser', 'datareporting.policy.dataSubmissionEnabled', 'app.update.enabled', 'browser.startup.homepage_override.mstone'].map((k) => `user_pref("${k}", ${k.endsWith('mstone') ? '"ignore"' : 'false'});`).concat(
@@ -32,6 +38,7 @@ export async function openBrowser(name: 'chrome' | 'msedge' | 'firefox', phone =
         problems, goto: async (url) => void (await send('browsingContext.navigate', { context, url, wait: 'complete' })), down: (k) => key('keyDown', k), up: (k) => key('keyUp', k),
         async js(code) { const r = await send('script.evaluate', { target: { context }, awaitPromise: true, expression: `(async () => JSON.stringify(await (${code})) ?? 'null')()` }); if (r.type === 'exception') throw new Error(r.exceptionDetails.text); return JSON.parse(r.result.value); },
         async picture(path) { const { data } = await send('browsingContext.captureScreenshot', { context }); writeFileSync(path, Buffer.from(data, 'base64')); },
+        drag: ([[x, y], ...way]) => send('input.performActions', { context, actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, ...way.map(([a, b]) => ({ type: 'pointerMove', x: Math.round(a), y: Math.round(b), duration: 16 })), { type: 'pointerUp', button: 0 }] }] }).then(() => {}),
         close: () => send('browsingContext.close', { context }).then(() => {}),
       };
     },

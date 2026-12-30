@@ -20,6 +20,13 @@ export function setWindow(folder: string, width: number, height: number): void {
 export async function startApp(folder: string, exe = EXE): Promise<Running> {
   // Files go here without a question, because nobody can click in the window of Windows. Without the folder it's like Cancel.
   const saveTo = process.env.CUBEFORGE_SAVE_TO ?? join(folder, 'Downloads'); mkdirSync(saveTo, { recursive: true });
+  // Otherwise a new folder starts with the question which method someone wants. With ASK=1 it does.
+  if (!process.env.ASK && !existsSync(join(folder, 'cubeforge.db'))) {
+    const path = join(folder, 'settings.json');
+    // A damaged file stays as it is, because then that's what the test is about.
+    let saved: object | null = {}; try { if (existsSync(path)) saved = JSON.parse(readFileSync(path, 'utf8')); } catch { saved = null; }
+    if (saved) writeFileSync(path, JSON.stringify({ method: 'cfop', ...saved }));
+  }
   const process_ = spawn(exe, [], {
     // Otherwise Windows ends it together with the script.
     ...(process.env.KEEP_OPEN ? { detached: true, stdio: 'ignore' as const } : {}),
@@ -32,7 +39,7 @@ export async function startApp(folder: string, exe = EXE): Promise<Running> {
     if (!browser && i > 60) throw new Error('The window did not open.');
   }
   const page = browser.contexts()[0].pages()[0] ?? (await browser.contexts()[0].waitForEvent('page'));
-  await page.locator('.case-row, .cannot-open').first().waitFor();
+  await page.locator('.main, .cannot-open').first().waitFor();
   return {
     page, browser, process: process_,
     /** The way a person closes it, so it can save the window's place. */

@@ -1,7 +1,7 @@
 // The app in a few fonts, on one picture. The last solve is a new best, so its text is there too.
 // Usage: node tools/font-pictures.ts <website folder> <picture file> [fonts, with commas] [dark | light]
 import { writeFileSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { pretendScript } from './pretend.ts';
 import { records as solveRecords } from './scenes-step-3.ts';
 import { serveSite } from './serve-site.ts';

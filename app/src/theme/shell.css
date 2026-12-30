@@ -116,6 +116,242 @@
   color: var(--on-window);
 }
 
+/* The method, and its pages */
+.sidebar .method {
+  --lit: var(--accent-text);
+  background: var(--panel);
+  padding: 7px 2px 6px;
+  margin-bottom: 7px;
+  color: var(--ink);
+  gap: 3px;
+  flex: none;
+}
+
+.sidebar .method:hover {
+  --lit: var(--accent-text);
+  background: var(--raised);
+}
+
+.sidebar .method > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sidebar .steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 5px;
+  padding-top: 7px;
+  border-top: 1px solid var(--steps-line);
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.sidebar .steps::-webkit-scrollbar {
+  display: none;
+}
+
+/* How far a step fades at the edge */
+.sidebar .more-below {
+  mask-image: linear-gradient(black calc(100% - 26px), var(--faded));
+}
+
+.sidebar .more-above {
+  mask-image: linear-gradient(var(--faded), black 26px);
+}
+
+.sidebar .more-above.more-below {
+  mask-image: linear-gradient(var(--faded), black 26px, black calc(100% - 26px), var(--faded));
+}
+
+.sidebar .step {
+  position: relative;
+  padding: 5px 0 4px;
+  gap: 3px;
+  font-size: var(--text-11-5);
+  font-stretch: 94%;
+  letter-spacing: -0.1px;
+  flex: none;
+  scroll-margin-block: 28px;
+}
+
+/* The list would cut it off outside. */
+.sidebar .step:focus-visible {
+  outline-offset: -2px;
+}
+
+.sidebar .step .tick {
+  position: absolute;
+  right: 7px;
+  top: 4px;
+  color: var(--accent-text);
+}
+
+.sidebar .step span {
+  white-space: nowrap;
+}
+
+.sidebar .white:not([aria-current]) {
+  --lit: var(--step-white);
+}
+
+.sidebar .white:not([aria-current]) .lit,
+.learn-bar .white .lit {
+  stroke: var(--step-white-line);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--step-white-size));
+}
+
+.sidebar .yellow:not([aria-current]) {
+  --lit: var(--step-yellow);
+}
+
+.sidebar .own {
+  --order: 0;
+}
+
+.sidebar.other-method .own {
+  animation: turn-in 0.32s calc(var(--order) * 38ms) cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: perspective(240px) rotateX(-85deg);
+  }
+}
+
+/* A cube seen from a corner */
+.method-cube path {
+  --step: 0;
+  fill: var(--lit);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.method-cube .side-1 {
+  opacity: 0.72;
+}
+
+.method-cube .side-2 {
+  opacity: 0.5;
+}
+
+.method-cube .later {
+  fill: var(--method-later);
+  opacity: 1;
+}
+
+.method-cube.in-color .side-0 {
+  --lit: var(--cube-yellow);
+}
+
+.method-cube.in-color .side-1 {
+  --lit: var(--cube-green);
+  opacity: 1;
+}
+
+.method-cube.in-color .side-2 {
+  --lit: var(--cube-orange);
+  opacity: 1;
+}
+
+.popup.methods {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px;
+  padding: 22px 24px 24px;
+}
+
+.methods h2 {
+  font-size: var(--text-24);
+  font-weight: 750;
+  font-stretch: 112%;
+}
+
+.methods p {
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+
+.methods > div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.methods button {
+  border: 2px solid transparent;
+  border-radius: var(--round-panel);
+  background: var(--raised);
+  padding: 16px 18px 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.methods button:hover {
+  background: var(--raised-hover);
+}
+
+.methods button[aria-current] {
+  border-color: var(--accent-text);
+}
+
+.methods .method-cube {
+  align-self: center;
+  margin: 4px 0 12px;
+}
+
+.methods button:is(:hover, :focus-visible) path {
+  fill: var(--lit);
+  animation: fill-in 0.3s calc(var(--step) * 0.17s) cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+
+@keyframes fill-in {
+  from {
+    fill: var(--method-later);
+    transform: scale(0.7);
+  }
+}
+
+.methods b {
+  font-size: var(--text-20);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.2;
+}
+
+.methods button > span {
+  color: var(--muted);
+}
+
+.methods .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.methods .facts i {
+  font-style: normal;
+  font-weight: 650;
+  font-size: var(--text-12-5);
+  color: var(--ink);
+  background: var(--well);
+  border-radius: var(--round-tile);
+  padding: 4px 9px;
+}
+
 .sidebar .gear {
   color: var(--gear);
 }

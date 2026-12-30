@@ -1,5 +1,5 @@
 // Runs the own-algorithm steps, or with `timer` the timer steps, in Chrome against `npm run preview`.
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { useOwnAlgorithms } from './use-own.ts';
 import { useTimers } from './use-timer.ts';
 

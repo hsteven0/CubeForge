@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Page } from 'playwright-core';
 import { EXE, setWindow, startApp } from './desktop.ts';
+import { openPage } from './use-own.ts';
 import { useOllPage } from './use-page.ts';
 
 const [root, exe = EXE] = process.argv.slice(2);
@@ -114,6 +115,8 @@ const bad = join(root, 'bad-settings');
 mkdirSync(bad);
 writeFileSync(join(bad, 'settings.json'), '{ "top": "Yel');
 app = await startApp(bad, exe);
+// Without any data either, it's like the first time.
+if (await app.page.locator('.methods').count()) { await app.page.locator('.methods button', { hasText: 'CFOP' }).click(); await openPage(app.page, 'OLL'); }
 assert.equal(await app.page.locator('.case-row').count(), 57);
 assert.ok(existsSync(join(bad, 'settings.damaged.json')));
 await app.close();

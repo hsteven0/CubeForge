@@ -58,7 +58,8 @@ export function ImportFromCsTimer() {
     }
   };
   const showImported = () => {
-    if (getApp().settings.keyboard) changeSettings({ keyboard: false });
+    const { keyboard, mouse } = getApp().settings;
+    if (keyboard || mouse.cfop) changeSettings({ keyboard: false, mouse: { ...mouse, cfop: false } });
     showSessionTab();
   };
   const see = () => {

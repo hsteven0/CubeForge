@@ -1,6 +1,6 @@
 // Everything with a pretend smart cube in Chrome, against `npm run preview`. All windows at the same time.
 // Usage: node tools/check-smart.ts [smart-page|solve|trainers|cross|keyboard]
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { addPretend } from './pretend.ts';
 import { useSmartAndKeyboard } from './use-keyboard.ts';
 import { useSmartCross, useSmartPage, useSmartSolve, useSmartTrainers } from './use-smart.ts';

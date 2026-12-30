@@ -108,6 +108,24 @@
   --icon-hover: #8c8c8c;
   --icon-dim: #2b2b2b;
   --icon-dim-on: #3d3d3d;
+  /* The steps of beginner mode that are about one color, the line above them, and what a method solves later */
+  --step-white: #c9c9c9;
+  /* A thin line around its white cells, which are a little smaller then */
+  --step-white-line: none;
+  --step-white-size: 1;
+  --step-yellow: #c9a413;
+  --steps-line: #2b2b2b;
+  --method-later: #3d3d3d;
+  /* A square of a side without a color yet */
+  --square-empty: #303030;
+  /* The key of a keyboard in the film about the turns. It's white in both themes. */
+  --film-key: #ffffff;
+  --on-film-key: #111111;
+  --film-key-edge: #b9bdc4;
+  /* Not a color but how much is left at the edge of a list that goes on */
+  --faded: rgba(0, 0, 0, 0.2);
+  /* Over the app, behind a card that is only shown once */
+  --shade: rgba(0, 0, 0, 0.6);
 
   /* The breakdown of a solve */
   --bar-lit: #666666;
@@ -147,6 +165,14 @@
   --cube-contrast-orange: #ff8505;
   --cube-contrast-blue: #143fe1;
   --cube-contrast-green: #00a88c;
+  /* The arrows around a sticker that can be turned with the mouse. They have to be seen on every color. */
+  --turn-arrow: #ffffff;
+  --turn-arrow-edge: rgba(10, 11, 14, 0.8);
+  /* Frames, arrows and names over the cube. They look the same in both themes, because the cube does too. */
+  --mark-line: #ffffff;
+  --mark-edge: #000000;
+  --mark-label: rgba(14, 15, 18, 0.86);
+  --glass-low: #606c80;
   --cube-hidden: #464646;
   --cube-body: #000000;
   --picture-dim: #4d4d4d;
@@ -256,10 +282,13 @@
   --text-20: 20px;
   --text-21: 21px;
   --text-22: 22px;
+  --text-23: 23px;
+  --text-24: 24px;
   --text-25: 25px;
   --text-30: 30px;
   --text-34: 34px;
   --text-38: 38px;
+  --text-44: 44px;
   --text-92: 92px;
 
   /* Sizes of the big parts */
@@ -455,6 +484,20 @@
   --icon-hover: #656b74;
   --icon-dim: #a4aab3;
   --icon-dim-on: #bfc4cc;
+  --step-white: #fbfbfc;
+  --step-white-line: #656b74;
+  --step-white-size: 0.87;
+  --mark-line: #ffffff;
+  --mark-edge: #000000;
+  --glass-low: #606c80;
+  --turn-arrow: #ffffff;
+  --step-yellow: #b98f00;
+  --steps-line: #cbd0d7;
+  --method-later: #aab0b9;
+  --square-empty: #a6adb7;
+  --film-key: #ffffff;
+  --on-film-key: #111111;
+  --film-key-edge: #b9bdc4;
 
   /* The breakdown of a solve */
   --bar-lit: #b4bac3;

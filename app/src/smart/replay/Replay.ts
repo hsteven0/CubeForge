@@ -2,8 +2,8 @@
 
 import type { Rotation } from '../../cube3d/camera.ts';
 import { applyMove, type CubeState } from '../../cube/cube.ts';
-import { inverse, type Move } from '../../cube/notation.ts';
-import { NOT_PLAYING, type PlayerStatus, type Turner } from '../../playback/Player.ts';
+import { type Move, wayBack } from '../../cube/notation.ts';
+import { type Fill, NOT_PLAYING, type PlayerStatus, type Turner } from '../../playback/Player.ts';
 import type { Breakdown } from '../breakdown/breakdown.ts';
 import { goingIn, type PieceName, withCenters } from '../breakdown/goesIn.ts';
 import { between, multiply, opposite } from '../hold.ts';
@@ -147,6 +147,7 @@ export class Replay {
       time += (now - last) * speed;
       last = now;
       let { step } = this.status;
+      let fill: Fill | undefined;
       while (next < quarters.length && quarters[next].time <= time) {
         if (quarters[next].number <= from) {
           next++;
@@ -154,22 +155,37 @@ export class Replay {
           continue;
         }
         const gap = ((quarters[next + 1]?.time ?? quarters[next].time + 200) - quarters[next].time) / speed;
-        cube.turn(quarters[next].move, Math.max(TURN.shortest, Math.min(gap * TURN.part, TURN.longest / speed)), () => { this.finished++; });
+        const part = this.fillOf(next);
+        cube.turn(quarters[next].move, Math.max(TURN.shortest, Math.min(gap * TURN.part, TURN.longest / speed)), () => {
+          this.finished++;
+          // Between the two turns of a double one, its tile stays half full.
+          if (this.status.fill === part) this.update({ fill: part.to < 100 ? { ...part, from: part.to } : null });
+        });
+        fill = part;
         step = Math.max(step, quarters[next].number);
         next++;
       }
       cube.setRotation(this.heldAt(time));
       showTime(Math.min(time, this.total));
       const seen = this.during(this.cardAt(time));
-      if (step !== this.status.step || seen.card !== this.status.card || seen.glow !== this.status.glow) {
+      if (fill || step !== this.status.step || seen.card !== this.status.card || seen.glow !== this.status.glow) {
         this.jumpedTo = null;
-        this.update({ step, ...seen });
+        this.update({ step, ...seen, ...(fill && { fill }) });
       }
       // The last turn still gets its time on screen.
       if (time >= this.total + TURN.longest && next >= quarters.length) this.settle();
       else this.frame = requestAnimationFrame(draw);
     };
     draw();
+  }
+
+  /** What a quarter turn does with the tile of its move. */
+  private fillOf(quarter: number): Fill {
+    const { quarters } = this.breakdown;
+    const { number } = quarters[quarter];
+    const same = quarters.flatMap((q, i) => (q.number === number ? [i] : []));
+    const done = same.indexOf(quarter);
+    return { tile: number, from: (done / same.length) * 100, to: ((done + 1) / same.length) * 100 };
   }
 
   /** While playing, looking before a step already belongs to it. */
@@ -222,7 +238,7 @@ export class Replay {
     showTime(time);
     this.finished = this.lastOf[step] + 1;
     const card = this.cardOf(step);
-    this.update({ step, playing: false, goal: null, card, glow: this.glowIn(card) });
+    this.update({ step, playing: false, goal: null, fill: null, card, glow: this.glowIn(card) });
   }
 
   /** Every move on the way, one after another, with the cube turning along. */
@@ -245,9 +261,9 @@ export class Replay {
       this.finished = this.lastOf[step] + 1;
       const card = this.cardOf(step);
       this.jumpedTo = null;
-      this.update({ step: next, playing: true, goal, card, glow: this.glowIn(card) });
+      this.update({ step: next, playing: true, goal, fill: way > 0 ? { tile: next, from: 0, to: 100 } : { tile: step, from: 100, to: 0 }, card, glow: this.glowIn(card) });
       const began = performance.now();
-      cube.turn(way > 0 ? move : inverse([move])[0], duration, () => {});
+      cube.turn(way > 0 ? move : wayBack(move), duration, () => {});
       const glide = () => {
         const part = duration > 0 ? Math.min(1, (performance.now() - began) / duration) : 1;
         const time = from + (until - from) * part;
@@ -261,10 +277,10 @@ export class Replay {
     one();
   }
 
-  /** A move as the cube itself names it, with both quarters of a half turn. */
+  /** A move as the cube itself names it, with both quarters of a half turn, in the direction it was turned. */
   private wholeMove(number: number): Move {
     const parts = this.breakdown.quarters.filter((q) => q.number === number);
-    return parts.length > 1 ? `${parts[0].move[0]}2` : parts[0].move;
+    return parts.length > 1 ? `${parts[0].move[0]}2${parts[0].move.slice(1)}` : parts[0].move;
   }
 
   private update(change: Partial<ReplayStatus>): void {

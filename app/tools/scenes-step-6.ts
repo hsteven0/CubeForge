@@ -7,7 +7,7 @@ import { inverse } from '../src/cube/notation.ts';
 import { writeFileSync } from 'node:fs';
 import { act, type Scene } from './scenes.ts';
 import { records as solveRecords } from './scenes-step-3.ts';
-import { switchOn } from './use-keyboard.ts';
+import { controls, switchOn } from './use-keyboard.ts';
 import { openPage } from './use-own.ts';
 import { waitFor } from './use-page.ts';
 import { ready, trainer } from './use-timer.ts';
@@ -52,7 +52,7 @@ export const scenes: Scene[] = [
   { name: 'cstimer-unreadable-file', app: async (p) => { await settings(p, 'Your data'); await choose(p, 'holiday.txt', 'Dear diary'); await waitFor('the message', async () => /can't read/.test(await p.locator('.settings-list').innerText())); }, mockup: async (p) => { await mockSettings(p, 'data'); await p.evaluate(() => { const { S, ACT } = (window as any).__m; S.imp = { f: 'holiday.txt', err: 1 }; ACT.go('settings'); }); }, after: (p) => button(p, 'Cancel').click() },
   { name: 'backup-list', app: async (p) => { await button(p, 'Restore a backup').click(); await p.locator('.choose-row').first().waitFor(); await toEnd(p, '.settings .scroll'); }, mockup: async (p) => { await mockSettings(p, 'data'); await act(p, 'rstS'); await toEnd(p, '#sr'); } },
   { name: 'backup-restore-question', app: async (p) => { await p.locator('.choose-row').nth(1).click(); await button(p, 'Restore').waitFor(); await toEnd(p, '.settings .scroll'); }, mockup: async (p) => { await mockSettings(p, 'data'); await act(p, 'rstS'); await act(p, 'rst', 1); await toEnd(p, '#sr'); }, after: (p) => button(p, 'Cancel').click() },
-  { name: 'keyboard-menu', app: async (p) => { await openPage(p, 'OLL'); await p.getByRole('tab', { name: 'Algorithm' }).click(); await button(p, 'Keyboard').click(); }, mockup: async (p) => { await act(p, 'go', 'oll'); await act(p, 'pop', 'kb'); }, after: (p) => p.keyboard.press('Escape') },
+  { name: 'keyboard-menu', app: async (p) => { await openPage(p, 'OLL'); await p.getByRole('tab', { name: 'Algorithm' }).click(); await controls(p).click(); }, mockup: async (p) => { await act(p, 'go', 'oll'); await act(p, 'pop', 'kb'); }, after: (p) => p.keyboard.press('Escape') },
   { name: 'key-guide-and-tiles', app: async (p) => { await switchOn(p); await p.keyboard.press('KeyI'); }, mockup: async (p) => { await act(p, 'go', 'oll'); await act(p, 'kbd'); await p.keyboard.press('KeyI'); } },
   { name: 'key-guide-moved-and-bigger', app: async (p) => { const b = (await p.locator('.key-guide').boundingBox())!; await p.mouse.move(b.x + 40, b.y + 18); await p.mouse.down(); await p.mouse.move(300, 200); await p.mouse.move(b.x + 40 - 300, b.y + 18 - 260); await p.mouse.up(); const c = (await p.locator('.key-guide').boundingBox())!; await p.mouse.move(c.x + c.width + 1, c.y + c.height + 1); await p.mouse.down(); await p.mouse.move(c.x + c.width + 40, c.y + c.height + 20); await p.mouse.move(c.x + c.width + 81, c.y + c.height + 41); await p.mouse.up(); },
     mockup: async (p, a) => { const at = await a.locator('.key-guide').evaluate((e) => [parseFloat((e as HTMLElement).style.left), parseFloat((e as HTMLElement).style.top), Number(/scale\((.*)\)/.exec((e as HTMLElement).style.transform)![1])]); await act(p, 'go', 'oll'); await act(p, 'kbd'); await p.keyboard.press('KeyI'); await p.evaluate(([l, t, z]) => { const { S, ACT } = (window as any).__m; S.kpos = { l: l - 1, t: t - 1 }; S.kz = z; ACT.close(); }, at); }, after: (p) => p.locator('.key-guide').getByRole('button', { name: 'Reset' }).click() },

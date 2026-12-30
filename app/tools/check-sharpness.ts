@@ -2,7 +2,7 @@
 // over, so it really costs the graphics card more, and less with fewer pixels. That is not a real weak laptop or phone.
 // Usage: node tools/check-sharpness.ts <website folder> [only this part: normal | slow | glow | pulse | limit | hiccups | smart]
 import assert from 'node:assert/strict';
-import { chromium, type Page } from 'playwright-core';
+import { chromium, reopen } from './chrome.ts'; import type { Page } from 'playwright-core';
 import { pretend, pretendScript, turn } from './pretend.ts';
 import { serveSite } from './serve-site.ts';
 import { openPage } from './use-own.ts';
@@ -44,7 +44,7 @@ const still = async (page: Page) => { for (let before = -1, now = 0; before !== 
 async function tooSlow(where: 'OLL' | 'F2L'): Promise<string> {
     const { page, close } = await open(); await openPage(page, where); const full = await still(page);
     // Until it is clearly too slow at full sharpness. Every try begins with a fresh page.
-    const again = async (n: number) => { await page.evaluate((t) => sessionStorage.setItem('times', String(t)), n); await page.reload(); await page.locator('.case-row').first().waitFor(); await openPage(page, where); await still(page); };
+    const again = async (n: number) => { await page.evaluate((t) => sessionStorage.setItem('times', String(t)), n); await reopen(page); await openPage(page, where); await still(page); };
     let times = 16; let before: Moment[] = []; for (; times < 4000; times *= 1.25) { await again(times); before = await play(page, 0.9); if (rate(before) < 34) break; await still(page); }
     await again(times); const all = await play(page, 14); const less = all.filter(([, s]) => s < full); const later = less.filter(([at]) => at - less[0][0] > 1500); const from = less[0][0]; const sharpAgain = all.filter(([at, s]) => at > from && s >= full).reduce((sum, [, , p]) => sum + p, 0); const pace = (1000 * later.length) / later.reduce((sum, [, , p]) => sum + p, 0); assert.ok(pace > 45, `${Math.round(times)} times: ${rate(before).toFixed(0)}, then only ${pace.toFixed(0)}: ${told(all)}`); assert.ok(sharpAgain < 3500, `${sharpAgain} ms slow again: ${told(all)}`); const resting = await still(page); assert.equal(resting, full, 'standing still it is fully sharp');
     await page.evaluate(() => { (window as any).times = 1; }); const back = await play(page, 45); const up = steps(back).slice(1).map(([s]) => s); assert.ok(up.length > 1 && up.every((s, i) => !i || s > up[i - 1]), told(back)); await close();

@@ -17,7 +17,8 @@ const quarters = (n: number) => (n === 3 ? 1 : n);
 
 export interface GuideStatus {
   /** For each move of the scramble. Two opposite sides can both be next. */
-  tiles: readonly ('done' | 'now' | '')[];
+  /** The one to turn now, or half when one of its two turns is done. */
+  tiles: readonly ('done' | 'now' | 'half' | '')[];
   /** The turns that lead back, when something went wrong. */
   back: readonly Move[];
   finished: boolean;
@@ -68,10 +69,11 @@ export class ScrambleGuide {
       if (!wanted || i < this.firstOf[this.at]) return 'done';
       if (i >= (this.firstOf[this.at + 1] ?? this.moves.length)) return '';
       const side = FACES.indexOf(move[0]) < 3 ? 0 : 1;
-      return turned[side] === wanted.amounts[side] ? 'done' : 'now';
+      if (turned[side] === wanted.amounts[side]) return 'done';
+      return wanted.amounts[side] === 2 && turned[side] % 2 ? 'half' : 'now';
     });
     // With two opposite sides left, only the first one lights up.
-    const now = tiles.indexOf('now');
+    const now = tiles.findIndex((t) => t === 'now' || t === 'half');
     return { tiles: tiles.map((t, i) => (t === 'now' && i !== now ? '' : t)), back: this.wayBack(wanted, first, rest), finished: !wanted && !first };
   }
 

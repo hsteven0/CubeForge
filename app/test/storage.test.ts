@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Case, spotOf } from '../src/cases/cases.ts';
-import { changeSettings, getApp, groupName, mainAlgorithm, readSettings, renameGroup, reportSaveProblem, setKnown, setMainAlgorithm, startApp } from '../src/state/appStore.ts';
+import { changeSettings, FIRST_SETTINGS, getApp, groupName, mainAlgorithm, readSettings, renameGroup, reportSaveProblem, setKnown, setMainAlgorithm, startApp } from '../src/state/appStore.ts';
 import { positionOf } from '../src/playback/speed.ts';
 import { DEFAULT_KEYS } from '../src/keys/keys.ts';
 import type { Change, DataStore, RecordingText, SavedRecord, SavedSettings } from '../src/storage/DataStore.ts';
@@ -81,7 +81,7 @@ test('known cases, main algorithms, group names and settings are there after a r
   assert.ok(app.known.has('oll:99'));
   assert.equal(mainAlgorithm(app, spot), two.algorithms[1]);
   assert.equal(groupName(app.groupNames, 'oll', 'Dot Cases'), 'No edges');
-  assert.deepEqual(app.settings, { top: 'Yellow', front: 'Green', speed: 393, onlyRelevant: true, wide: 'r', startOnTurn: true, skipScramble: false, autoNext: false, recenterAfter: false, scrambleBelow: false, keyboard: false, keys: DEFAULT_KEYS, guide: { shown: true, place: null, size: 1 }, theme: 'dark', accent: 'neon-green', cubeStyle: 'glossy', usedStyles: ['glossy', 'matte', 'black', 'metal', 'underglow'], stickers: 'standard', ownColors: null, font: null, fontOnlyTimer: false, celebrate: true, celebration: 'tiles', highlight: true, anyHold: true });
+  assert.deepEqual(app.settings, { method: 'cfop', lastPages: { beginner: 'help', cfop: 'oll' }, mouse: { beginner: true, cfop: false }, beginner: { speed: 260, grayOnSolve: false, grayInLearn: true }, top: 'Yellow', front: 'Green', speed: 393, onlyRelevant: true, wide: 'r', startOnTurn: true, skipScramble: false, autoNext: false, recenterAfter: false, scrambleBelow: false, keyboard: false, keys: DEFAULT_KEYS, guide: { shown: true, place: null, size: 1 }, theme: 'dark', accent: 'neon-green', cubeStyle: 'glossy', usedStyles: ['glossy', 'matte', 'black', 'metal', 'underglow'], stickers: 'standard', ownColors: null, font: null, fontOnlyTimer: false, celebrate: true, celebration: 'tiles', highlight: true, anyHold: true });
   assert.equal(mainAlgorithm(app, { ...spot, case: { ...two, algorithms: ['U'] } }), 'U', 'a main algorithm that is gone falls back');
 
   setKnown('oll', two, false);
@@ -90,6 +90,31 @@ test('known cases, main algorithms, group names and settings are there after a r
   await start(store);
   assert.equal(getApp().known.size, 0);
   assert.equal(getApp().groupNames.size, 0);
+});
+
+test('someone new is asked for a method until they choose, and whoever has data from 2.0.0 never is', async () => {
+  const store = new MemoryStore();
+  const open = async () => {
+    const saver = new Saver(store, () => {});
+    const { records, settings } = await saver.open(undefined, FIRST_SETTINGS);
+    startApp(records, settings, saver);
+    return saver;
+  };
+  await open();
+  assert.equal(getApp().settings.method, null);
+  const saver = await open();
+  assert.equal(getApp().settings.method, null, 'also after closing without an answer');
+  changeSettings({ method: 'beginner' });
+  await saver.settled();
+  await open();
+  assert.equal(getApp().settings.method, 'beginner');
+  // All that 2.0.0 leaves behind when nobody ever did anything with it.
+  const old = new MemoryStore();
+  await new Saver(old, () => {}).open();
+  const later = new Saver(old, () => {});
+  const { records, settings } = await later.open(undefined, FIRST_SETTINGS);
+  startApp(records, settings, later);
+  assert.deepEqual([getApp().settings.method, old.settingsWrites], ['cfop', 0]);
 });
 
 test('the front color changes only when it no longer fits', async () => {
@@ -101,13 +126,36 @@ test('the front color changes only when it no longer fits', async () => {
   assert.equal(getApp().settings.front, 'Green');
 });
 
-const NEW = { scrambleBelow: false, keyboard: false, keys: DEFAULT_KEYS, guide: { shown: true, place: null, size: 1 }, theme: 'dark', accent: 'neon-green', cubeStyle: 'glossy', usedStyles: ['glossy', 'matte', 'black', 'metal', 'underglow'], stickers: 'standard', ownColors: null, font: null, fontOnlyTimer: false, celebrate: true, celebration: 'tiles', highlight: true, anyHold: true };
+const NEW = { beginner: { speed: 260, grayOnSolve: false, grayInLearn: true }, method: 'cfop', lastPages: { beginner: 'help', cfop: 'oll' }, mouse: { beginner: true, cfop: false }, scrambleBelow: false, keyboard: false, keys: DEFAULT_KEYS, guide: { shown: true, place: null, size: 1 }, theme: 'dark', accent: 'neon-green', cubeStyle: 'glossy', usedStyles: ['glossy', 'matte', 'black', 'metal', 'underglow'], stickers: 'standard', ownColors: null, font: null, fontOnlyTimer: false, celebrate: true, celebration: 'tiles', highlight: true, anyHold: true };
 test('damaged settings fall back one by one', () => {
   assert.deepEqual(readSettings({}), { top: 'White', front: 'Green', onlyRelevant: false, speed: 260, wide: 'r', startOnTurn: true, skipScramble: false, autoNext: false, recenterAfter: false, ...NEW });
   assert.deepEqual(readSettings({ top: 'Pink', front: 'White', speed: 'fast', wide: 'Rw', onlyRelevant: 1 }), { top: 'White', front: 'Green', onlyRelevant: false, speed: 260, wide: 'Rw', startOnTurn: true, skipScramble: false, autoNext: false, recenterAfter: false, ...NEW });
   assert.deepEqual(readSettings({ guide: { shown: 0, place: { left: 'x', top: 5 }, size: 99 }, keyboard: 'yes' }).guide, { shown: true, place: null, size: 2.2 });
   assert.deepEqual(readSettings({ guide: [], keys: 'none' }).guide, NEW.guide);
   assert.equal(readSettings({ speed: 1e9 }).speed, 640);
+});
+
+test('opening another page or switching the method is saved, but makes no daily backup', async () => {
+  const store = new MemoryStore();
+  let day = '2026-12-24';
+  const saver = await start(store, () => day);
+  store.log = [];
+  changeSettings({ lastPages: { beginner: 'help', cfop: 'pll' } }, true);
+  changeSettings({ method: 'beginner' }, true);
+  await saver.settled();
+  assert.deepEqual([store.settings.method, store.log], ['beginner', []]);
+  // Any other change still does, also when it comes while a page is being saved.
+  changeSettings({ lastPages: { beginner: 'help', cfop: 'oll' } }, true);
+  setKnown('oll', two, true);
+  await saver.settled();
+  assert.deepEqual(store.log, ['backup 2026-12-24', 'write']);
+  day = '2026-12-25';
+  changeSettings({ method: 'cfop' }, true);
+  await saver.settled();
+  assert.equal(store.log.length, 2);
+  changeSettings({ top: 'Yellow' });
+  await saver.settled();
+  assert.equal(store.log.at(-1), 'backup 2026-12-25');
 });
 
 test('one backup a day, made before the first change of that day', async () => {

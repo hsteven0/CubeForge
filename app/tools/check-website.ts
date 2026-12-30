@@ -2,7 +2,7 @@
 // Needs `npm run preview` on port 4173. Usage: node tools/check-website.ts <picture folder>
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { chromium } from './chrome.ts';
 import { useOllPage } from './use-page.ts';
 
 const out = process.argv[2];

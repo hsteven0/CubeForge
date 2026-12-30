@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { writeDigits } from '../../../components/Digits.tsx';
 import { PlayerBar, playerKey } from '../../../components/PlayerBar.tsx';
+import { useTileFill } from '../../../components/useTileFill.ts';
 import { isPopupOpen } from '../../../components/Popup.tsx';
 import { setReplaying } from '../../../keys/keyboard.ts';
 import { CubeView } from '../../../cube3d/CubeView.ts';
@@ -72,6 +73,8 @@ export function ReplayView({ shown, onLit, onClose }: { shown: Shown; onLit: (ca
     return () => setReplaying(false);
   }, []);
 
+  const tiles = useRef<HTMLDivElement>(null);
+  useTileFill(tiles, view, status?.fill ?? null);
   const playing = status?.playing ?? false;
   const glow = highlight ? status?.glow : undefined;
   useLayoutEffect(() => view.current?.setGlow(glow ?? [], playing), [glow, playing, recording, breakdown]);
@@ -112,8 +115,8 @@ export function ReplayView({ shown, onLit, onClose }: { shown: Shown; onLit: (ca
               <button className="button" onClick={onClose}>Back to solving</button>
             </div>
           </div>
-          <MoveItems items={card.items} tileFor={(number) => ({
-            className: number === status.step ? 'now' : number === status.goal ? 'goal' : number < status.step ? 'done' : '',
+          <MoveItems ref={tiles} items={card.items} tileFor={(number) => ({
+            className: number === status.fill?.tile ? 'fills' : number === status.step ? 'now' : number === status.goal ? 'goal' : number < status.step ? 'done' : '',
             title: number === status.goal && number !== status.step ? 'Stopping here' : number === status.step ? 'Undo this move' : 'Go to this move',
             onClick: act((p) => p.clickMove(number)),
           })} />

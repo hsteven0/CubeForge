@@ -5,10 +5,11 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSyn
 const [list, other] = process.argv.slice(2); const root = other ?? join(process.cwd(), '..');
 /** The few kinds of rules our files use: names, *.kind, folder/, /from the top, and ! for an exception. */
 const rules = (folder: string) => { const f = join(folder, '.gitignore'); return !existsSync(f) || other ? [] : readFileSync(f, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => { const no = l.startsWith('!'); let t = no ? l.slice(1) : l; const dir = t.endsWith('/'); if (dir) t = t.slice(0, -1); const top = t.includes('/'); t = t.replace(/^\//, ''); return { folder, no, dir, top, match: new RegExp(`^${t.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\0').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\0/g, '.*')}$`, 'i') }; }); };
+// Git's own folder isn't one of the files. It is the only thing that is left out without a rule.
 const files: string[] = []; const ignored: string[] = [];
 (function walk(folder: string, known: ReturnType<typeof rules>) {
   const all = [...known, ...rules(folder)];
-  for (const e of readdirSync(folder, { withFileTypes: true })) { const path = join(folder, e.name); let out = false; for (const r of all) if ((!r.dir || e.isDirectory()) && r.match.test(r.top ? relative(r.folder, path).replaceAll('\\', '/') : e.name)) out = !r.no; if (out) { ignored.push(relative(root, path)); continue; } if (e.isDirectory()) walk(path, all); else files.push(path); }
+  for (const e of readdirSync(folder, { withFileTypes: true })) { const path = join(folder, e.name); let out = false; for (const r of all) if ((!r.dir || e.isDirectory()) && r.match.test(r.top ? relative(r.folder, path).replaceAll('\\', '/') : e.name)) out = !r.no; if (e.name === '.git') continue; if (out) { ignored.push(relative(root, path)); continue; } if (e.isDirectory()) walk(path, all); else files.push(path); }
 })(root, []);
 const user = userInfo().username; const wanted: [string, RegExp][] = [
   ['a path with a Windows user name', new RegExp(`[\\\\/]Users[\\\\/]+(?!(?:A|B|Public|name|you)[\\\\/])[A-Za-z0-9._-]+|\\b${user}\\b`, 'gi')], ['an email address', /[\w.+-]+@[\w-]+\.(?:com|net|org|de|io|edu)\b/gi], ['a Bluetooth address', /\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/gi],

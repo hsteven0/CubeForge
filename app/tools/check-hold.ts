@@ -1,6 +1,6 @@
 // Holding the smart cube any way, as it shows on the Solve page: the line under "Live cube", the centers that pulse, and never a wrong turn that isn't one.
 // Usage: node tools/check-hold.ts [website folder] [part]
-import assert from 'node:assert/strict'; import { chromium, type Page } from 'playwright-core'; import { HOLDS } from '../src/smart/HoldFinder.ts';
+import assert from 'node:assert/strict'; import { chromium } from './chrome.ts'; import type { Page } from 'playwright-core'; import { HOLDS } from '../src/smart/HoldFinder.ts';
 import { pretendScript, turn } from './pretend.ts'; import { records as solveRecords } from './scenes-step-3.ts'; import { serveSite } from './serve-site.ts'; import { steps } from './use-cross.ts'; import { openPage } from './use-own.ts'; import { waitFor } from './use-page.ts'; import { connect, said } from './use-smart.ts'; import { ready, scrambleText } from './use-timer.ts';
 const [folder = 'dist', part] = process.argv.slice(2); const site = await serveSite(folder, 4840); const b = await chromium.launch({ channel: 'chrome' });
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true });

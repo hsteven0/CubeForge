@@ -4,7 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { chromium, type Page } from 'playwright-core';
+import { chromium } from './chrome.ts'; import type { Page } from 'playwright-core';
 import { setWindow, startApp } from './desktop.ts';
 import { act, type Scene } from './scenes.ts';
 import { knowLikeMockup } from './use-page.ts';

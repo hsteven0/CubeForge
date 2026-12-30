@@ -2,7 +2,7 @@
 
 import { applyMove, applyMoves, type CubeState, turnBack } from '../cube/cube.ts';
 import { FACES } from '../cube/geometry.ts';
-import { inverse, join, type Move } from '../cube/notation.ts';
+import { inverse, join, type Move, wayBack } from '../cube/notation.ts';
 import { onTheWay, plainStep } from '../scramble/plainTurns.ts';
 
 /** Whatever shows the turns. */
@@ -13,6 +13,18 @@ export interface Turner {
   /** Ends the turn in progress at once. */
   finish(): void;
 }
+/** One that can also stop in the middle of a turn. */
+export interface PausingTurner extends Turner {
+  /** Stops the turn in progress where it is. False when nothing turns. */
+  hold(): boolean;
+  /** Goes on from there. */
+  resume(): void;
+  /** Takes it back from there, the way it came. */
+  reverse(done: () => void): void;
+}
+
+/** The tile that fills up, or empties, along with the turn on screen: its number, and from where to where in percent. */
+export interface Fill { tile: number; from: number; to: number }
 
 export interface PlayerStatus {
   /** How many moves have started. The tile of the last one is lit. */
@@ -27,9 +39,12 @@ export interface PlayerStatus {
   half: boolean;
   /** A real cube did the algorithm to the end. */
   followed: boolean;
+  /** Paused in the middle of a turn. */
+  held: boolean;
+  fill: Fill | null;
 }
 
-export const NOT_PLAYING: PlayerStatus = { step: 0, length: 0, playing: false, goal: null, back: [], half: false, followed: false };
+export const NOT_PLAYING: PlayerStatus = { step: 0, length: 0, playing: false, goal: null, back: [], half: false, followed: false, held: false, fill: null };
 /** How long a turn of a real cube takes on screen, in ms. */
 const FOLLOW = 100;
 
@@ -39,7 +54,7 @@ const LONGEST_JUMP = 2000;
 const PREVIEW = { fastest: 120, slowest: 320 };
 
 export class Player {
-  private readonly cube: Turner;
+  private readonly cube: PausingTurner;
   /** Read again for every move, so the speed can change while playing. */
   private readonly moveTime: () => number;
   private readonly changed: (status: PlayerStatus) => void;
@@ -63,7 +78,7 @@ export class Player {
   /** What was typed, with how it was before. */
   private typed: { move: Move; step: number; real: CubeState | null; loose: Move[]; half: boolean }[] = [];
 
-  constructor(cube: Turner, moveTime: () => number, changed: (status: PlayerStatus) => void) {
+  constructor(cube: PausingTurner, moveTime: () => number, changed: (status: PlayerStatus) => void) {
     this.cube = cube;
     this.moveTime = moveTime;
     this.changed = changed;
@@ -81,19 +96,52 @@ export class Player {
     this.jump(0);
   }
 
-  /** Play, or pause, which ends the turn in progress at once. After the last move it starts over. */
+  /** Play, or pause, also in the middle of a turn. After the last move it starts over. */
   togglePlay(): void {
     if (this.status.playing) {
-      this.stop();
+      if (this.cube.hold()) this.update({ playing: false, held: true });
+      else this.stop();
+      return;
+    }
+    if (this.status.held) {
+      this.goOn();
       return;
     }
     if (this.status.step >= this.moves.length) this.rewind();
     this.run(this.moves.length, null, Infinity);
   }
 
+  private goOn(): void {
+    this.update({ playing: true, held: false });
+    this.cube.resume();
+  }
+
+  /** Whatever turns by itself ends at once, because someone took hold of the cube. */
+  halt(): void {
+    this.stop();
+  }
+
   stepBy(steps: number): void {
+    if (this.status.held) {
+      this.stepHeld(steps);
+      return;
+    }
     this.stop();
     this.run(this.status.step + steps, null, LONGEST_JUMP);
+  }
+
+  /** One step from the middle of a turn: the same way finishes it, and the other way takes it back from exactly there. */
+  private stepHeld(steps: number): void {
+    const { tile, from, to } = this.status.fill!;
+    const way = to > from ? 1 : -1;
+    this.waiting = [];
+    if (Math.sign(steps) === way) {
+      this.update({ goal: null });
+      this.goOn();
+      return;
+    }
+    this.update({ step: this.status.step - way, playing: true, held: false, goal: null, fill: { tile, from: to, to: from } });
+    this.cube.reverse(() => this.ended());
   }
 
   /** Clicking a move goes there. Clicking the current one undoes it. */
@@ -126,8 +174,7 @@ export class Player {
     this.cube.setState(this.real ?? this.state);
     this.real = real;
     this.loose = loose;
-    this.cube.turn(inverse([move])[0], Math.min(this.moveTime(), FOLLOW), () => {});
-    this.update({ step, back: half ? [] : inverse(loose), half, followed: false });
+    this.show(wayBack(move), Math.min(this.moveTime(), FOLLOW), { step, back: half ? [] : inverse(loose), half, followed: false });
   }
 
   private followAs(move: Move, typing: boolean, duration: number): void {
@@ -146,7 +193,6 @@ export class Player {
     this.real = now;
     this.loose = join(this.loose, [move]);
     this.cube.setState(before);
-    this.cube.turn(move, duration, () => {});
 
     // A cube can't feel a rotation, so those are done as soon as it gets there.
     const pastRotations = (at: number) => { while (this.places[at + 1] === this.places[at]) at++; return at; };
@@ -156,11 +202,18 @@ export class Player {
     if (found !== undefined) {
       this.loose = [];
       const at = pastRotations(found);
-      this.update({ step: at, back: [], half: false, followed: at === this.moves.length });
+      this.show(move, duration, { step: at, back: [], half: false, followed: at === this.moves.length }, step, found);
       return;
     }
     const half = this.isOnTheWay(step, now);
-    this.update({ step: half ? step : this.status.step, back: half ? [] : inverse(this.loose), half, followed: false });
+    this.show(move, duration, { step: half ? step : this.status.step, back: half ? [] : inverse(this.loose), half, followed: false });
+  }
+
+  /** A turn someone made, with what it changes. */
+  private show(move: Move, duration: number, change: Pick<PlayerStatus, 'step' | 'back' | 'half' | 'followed'>, from = this.status.step, to = change.step): void {
+    const fill = this.status.back.length || change.back.length ? null : fillFor({ step: from, half: this.status.half }, { step: to, half: change.half });
+    this.update({ ...change, fill });
+    this.cube.turn(move, duration, () => { if (fill && this.status.fill === fill) this.update({ fill: null }); });
   }
 
   private isOnTheWay(step: number, now: CubeState): boolean {
@@ -199,7 +252,7 @@ export class Player {
     this.waiting = [];
     this.cube.finish();
     this.turning = false;
-    this.update({ playing: false, goal: null });
+    this.update({ playing: false, goal: null, held: false, fill: null });
   }
 
   private jump(step: number): void {
@@ -221,7 +274,7 @@ export class Player {
     if (to === from) return;
     this.waiting = to > from
       ? this.moves.slice(from, to).map((move, i) => ({ move, step: from + i + 1 }))
-      : inverse(this.moves.slice(to, from)).map((move, i) => ({ move, step: from - i - 1 }));
+      : this.moves.slice(to, from).toReversed().map((move, i) => ({ move: wayBack(move), step: from - i - 1 }));
     this.limit = longest / this.waiting.length;
     this.update({ playing: true, goal });
     this.next();
@@ -232,20 +285,26 @@ export class Player {
     while (!this.turning) {
       const turn = this.waiting.shift();
       if (!turn) {
-        if (this.status.playing) this.update({ playing: false, goal: null });
+        if (this.status.playing || this.status.held) this.update({ playing: false, goal: null, held: false, fill: null });
         return;
       }
       this.turning = true;
       // The tile lights up when its turn starts, not when it ends.
-      if (turn.step !== null) this.update({ step: turn.step });
+      if (turn.step !== null) this.update({ step: turn.step, fill: turn.step > this.status.step ? { tile: turn.step, from: 0, to: 100 } : { tile: turn.step + 1, from: 100, to: 0 } });
       let instant = true;
       const time = this.previewing ? Math.max(PREVIEW.fastest, Math.min(this.moveTime(), this.previewLimit)) : Math.min(this.moveTime(), this.limit);
       this.cube.turn(turn.move, time, () => {
-        this.turning = false;
-        if (!instant) this.next();
+        if (instant) this.turning = false;
+        else this.ended();
       });
       instant = false;
     }
+  }
+
+  private ended(): void {
+    this.turning = false;
+    if (this.status.held) this.waiting = [];
+    this.next();
   }
 
   private update(change: Partial<PlayerStatus>): void {
@@ -257,4 +316,13 @@ export class Player {
   get state(): CubeState {
     return applyMoves(this.start, this.moves.slice(0, this.status.step));
   }
+}
+
+/** Which tile a turn on the algorithm fills or empties, from how it was before. Half of a tile is one of two quarter turns. */
+function fillFor(before: Pick<PlayerStatus, 'step' | 'half'>, after: Pick<PlayerStatus, 'step' | 'half'>): Fill | null {
+  const [from, to] = [before, after].map(({ step, half }) => step * 100 + (half ? 50 : 0));
+  // More than one tile means that it got back to another place.
+  if (from === to || Math.abs(to - from) > 100) return null;
+  const tile = Math.floor(Math.min(from, to) / 100) + 1;
+  return { tile, from: from - (tile - 1) * 100, to: to - (tile - 1) * 100 };
 }

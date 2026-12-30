@@ -16,8 +16,8 @@ interface Situation {
   done: boolean;
   startOnTurn: boolean;
   inspects: boolean;
-  /** The keyboard turns the cube, which is scrambled already. */
-  byKeyboard: boolean;
+  /** What turns the cube on screen, which is scrambled already. Null when a real one gets solved. */
+  screenWith: string | null;
 }
 
 const SPACE = <Key id="go" />;
@@ -27,12 +27,12 @@ const good = (text: ReactNode): Words => ({ text, tone: 'good' });
 export const lateWords = (penalty: Penalty): Words =>
   ({ text: penalty === 'dnf' ? 'Too late, this one is a DNF' : 'Starting now adds 2 seconds', tone: 'bad' });
 
-export function words(phase: Phase, { follow, live, after, done, startOnTurn, inspects, byKeyboard }: Situation): Words {
-  const stopsItself = byKeyboard || (live && follow?.mode === 'solving');
+export function words(phase: Phase, { follow, live, after, done, startOnTurn, inspects, screenWith }: Situation): Words {
+  const stopsItself = screenWith || (live && follow?.mode === 'solving');
   switch (phase) {
     case 'holding': return plain('Keep holding…');
     case 'ready': return plain('Release to start');
-    case 'inspecting': return plain(byKeyboard || (live && startOnTurn) ? 'Plan your cross. Your first turn starts the timer' : <>Plan your cross. Press {SPACE} when you’re ready</>);
+    case 'inspecting': return plain(screenWith || (live && startOnTurn) ? 'Plan your cross. Your first turn starts the timer' : <>Plan your cross. Press {SPACE} when you’re ready</>);
     case 'running':
       if (stopsItself) return plain(inspects ? 'The timer stops by itself when your cross is done' : 'Solve it. The timer stops by itself');
       return plain(inspects ? <>Press {SPACE} when your cross is done</> : <>Press {SPACE} to stop</>);
@@ -40,7 +40,7 @@ export function words(phase: Phase, { follow, live, after, done, startOnTurn, in
   if (after === 'solved') return good('Solved');
   if (after === 'waiting') return plain(<>Press <Key id="next" /> for the next case</>);
   if (done) return plain(<>Press {SPACE} for the next scramble</>);
-  if (byKeyboard) return plain(inspects ? <>Hold {SPACE} to start inspecting</> : 'Solve it with your keyboard. The timer starts on your first turn');
+  if (screenWith) return plain(inspects ? <>Hold {SPACE} to start inspecting</> : `Solve it with ${screenWith}. The timer starts on your first turn`);
   if (!follow) return plain(inspects ? <>Scramble your cube, then hold {SPACE} to start inspecting</> : <>Scramble your cube, then hold {SPACE}</>);
   if (follow.back.length) return { text: 'Wrong turn. Do the red moves to get back', tone: 'bad' };
   switch (follow.mode) {

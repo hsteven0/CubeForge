@@ -56,6 +56,9 @@ export function inverse(moves: readonly Move[]): Move[] {
   return moves.toReversed().map((m) => (m.includes('2') ? m : m.endsWith("'") ? m.slice(0, -1) : `${m}'`));
 }
 
+/** The turn back, exactly the way this one came. For a half turn that is the other direction. */
+export const wayBack = (move: Move): Move => (move.endsWith("'") ? move.slice(0, -1) : `${move}'`);
+
 const quarters = (move: Move) => (move.includes('2') ? 2 : 1) * (move.endsWith("'") ? -1 : 1);
 
 /** Puts two pieces of an algorithm together. Turns of the same layer where they meet become one, or cancel. */

@@ -1,7 +1,7 @@
 // One picture of every cube style in the app next to the mockup, for dark and for light, at the same place and size. The mockup isn't on GitHub.
 // Usage: node tools/all-styles.ts <website folder> <output folder> [hidden: only show the stickers that matter, without the mockup]
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { chromium, type Page } from 'playwright-core';
+import { chromium } from './chrome.ts'; import type { Page } from 'playwright-core';
 import { STYLE_IDS, STYLE_NAMES } from '../src/cube3d/styles.ts';
 import { serveSite } from './serve-site.ts';
 import { openPage } from './use-own.ts';

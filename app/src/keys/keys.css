@@ -59,10 +59,6 @@
   color: var(--on-accent);
 }
 
-.button.keyboard.on {
-  color: var(--accent-text);
-}
-
 .keyboard-menu .toggle {
   font-size: var(--text-16);
   font-weight: 700;
@@ -70,6 +66,12 @@
 
 .keyboard-menu .toggle small {
   font-weight: 400;
+}
+
+.keyboard-menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 14px 0;
 }
 
 .keyboard-menu .map {

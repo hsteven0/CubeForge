@@ -1,7 +1,7 @@
 // Turns a cube with glowing pieces all the way around, a degree at a time and also in the middle of a turn, and checks that what shows through it never
 // jumps, flickers or fills in, that it's the same while it fades, and that without a glow the picture is untouched.
 // Usage: node tools/check-turning.ts [folder for pictures] [only this style]
-import { mkdirSync, writeFileSync } from 'node:fs'; import { chromium } from 'playwright-core'; import { applyMoves, SOLVED } from '../src/cube/cube.ts'; import { parseAlgorithm } from '../src/cube/notation.ts'; import { STYLE_IDS } from '../src/cube3d/styles.ts'; import { makeDemo } from './make-demo.ts';
+import { mkdirSync, writeFileSync } from 'node:fs'; import { chromium } from './chrome.ts'; import { applyMoves, SOLVED } from '../src/cube/cube.ts'; import { parseAlgorithm } from '../src/cube/notation.ts'; import { STYLE_IDS } from '../src/cube3d/styles.ts'; import { makeDemo } from './make-demo.ts';
 const [out, only] = process.argv.slice(2); if (out) mkdirSync(out, { recursive: true });
 const state = applyMoves(SOLVED, parseAlgorithm("R U2 F' L D B2 R' U F2 L2"));
 const b = await chromium.launch({ channel: 'chrome' }); const p = await b.newPage({ viewport: { width: 600, height: 600 } }); p.on('pageerror', (e) => console.log('FAIL ', String(e))); p.on('console', (m) => { if (m.type() !== 'log') console.log('FAIL ', m.text().slice(0, 400)); }); await p.setContent(await makeDemo());

@@ -1,7 +1,7 @@
 // The old cube next to the new one, on the same page in the same moment: take a picture, stop the graphics card, take another one.
 // In Chrome against `npm run preview`. Usage: node tools/old-and-new.ts <output folder>
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { chromium, type Page } from 'playwright-core';
+import { chromium } from './chrome.ts'; import type { Page } from 'playwright-core';
 import { addPretend, pretend, turn } from './pretend.ts';
 import { inspect, openCrossTab } from './use-cross.ts';
 import { openPage } from './use-own.ts';

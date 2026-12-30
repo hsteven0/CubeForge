@@ -3,12 +3,12 @@ import { test } from 'node:test';
 import { applyMove, applyMoves, SOLVED, startOf } from '../src/cube/cube.ts';
 import { allSpots, builtIn } from '../src/cases/cases.ts';
 import { FACES } from '../src/cube/geometry.ts';
-import { parseAlgorithm } from '../src/cube/notation.ts';
+import { parseAlgorithm, wayBack } from '../src/cube/notation.ts';
 import { plainStep } from '../src/scramble/plainTurns.ts';
-import { NOT_PLAYING, Player, type PlayerStatus, type Turner } from '../src/playback/Player.ts';
+import { NOT_PLAYING, type PausingTurner, Player, type PlayerStatus } from '../src/playback/Player.ts';
 
 /** Turns end only when the test says so. */
-class SlowCube implements Turner {
+class SlowCube implements PausingTurner {
   state = '';
   times: number[] = [];
   private running: { move: string; done: () => void } | null = null;
@@ -23,6 +23,16 @@ class SlowCube implements Turner {
     this.running = null;
     if (r) { this.state = applyMove(this.state, r.move); r.done(); }
   }
+  held = false;
+  hold() { return this.held = !!this.running; }
+  resume() { this.held = false; }
+  reverse(done: () => void) {
+    const { move } = this.running!;
+    this.state = applyMove(this.state, move);
+    this.running = { move: wayBack(move), done };
+    this.held = false;
+  }
+  get turning() { return this.running?.move; }
   get busy() { return !!this.running; }
 }
 
@@ -59,15 +69,93 @@ test('playing to the end, then again from the start', () => {
   assert.equal(now().step, 11);
 });
 
-test('pausing finishes the turn in progress and drops the rest', () => {
+test('pausing stops in the middle of a turn, and playing goes on from there to the end', () => {
   const { player, now, cube, settle } = setup();
   player.togglePlay();
   cube.finish();
   cube.finish();
   assert.equal(now().step, 3);
   player.togglePlay();
-  assert.deepEqual(now(), { ...NOT_PLAYING, step: 3, length: 11 });
+  const fill = { tile: 3, from: 0, to: 100 };
+  assert.deepEqual(now(), { ...NOT_PLAYING, step: 3, length: 11, held: true, fill });
+  assert.equal(cube.turning, "R2'");
+  player.togglePlay();
+  assert.deepEqual(now(), { ...NOT_PLAYING, step: 3, length: 11, playing: true, fill });
+  assert.equal(cube.held, false);
   settle();
+  assert.deepEqual(now(), { ...NOT_PLAYING, step: 11, length: 11 });
+});
+
+test('one step from the middle of a turn finishes it, or takes it back the way it came', () => {
+  for (const [way, step] of [[1, 3], [-1, 2]] as const) {
+    const { player, now, cube, settle } = setup();
+    player.togglePlay();
+    cube.finish();
+    cube.finish();
+    player.togglePlay();
+    player.stepBy(way);
+    assert.deepEqual([now().step, now().playing, now().held], [step, true, false]);
+    assert.equal(cube.turning, way > 0 ? "R2'" : 'R2');
+    settle();
+    assert.deepEqual(now(), { ...NOT_PLAYING, step, length: 11 }, 'and nothing after that');
+  }
+  // The same while it goes back.
+  const { player, now, cube, settle } = setup();
+  player.stepBy(1);
+  settle();
+  player.stepBy(-1);
+  player.togglePlay();
+  assert.deepEqual([cube.turning, now().step, now().fill], ["R'", 0, { tile: 1, from: 100, to: 0 }]);
+  player.stepBy(1);
+  settle();
+  assert.equal(now().step, 1);
+  // Anything else first ends the turn.
+  player.togglePlay();
+  player.togglePlay();
+  player.clickMove(7);
+  settle();
+  assert.deepEqual(now(), { ...NOT_PLAYING, step: 7, length: 11 });
+});
+
+test('a tile fills up along with its turn, and undoing a double turn goes back the way it came', () => {
+  const { player, now, cube } = setup();
+  const settle = () => { while (cube.busy) cube.finish(); };
+  player.clickMove(2);
+  assert.deepEqual(now().fill, { tile: 1, from: 0, to: 100 });
+  cube.finish();
+  assert.deepEqual([cube.turning, now().fill], ["U2'", { tile: 2, from: 0, to: 100 }]);
+  settle();
+  assert.equal(now().fill, null);
+  player.stepBy(-1);
+  assert.deepEqual([cube.turning, now().fill], ['U2', { tile: 2, from: 100, to: 0 }]);
+  settle();
+  player.load(startOf(parseAlgorithm('U2 R')), parseAlgorithm('U2 R'));
+  player.clickMove(1);
+  settle();
+  player.stepBy(-1);
+  assert.equal(cube.turning, "U2'");
+});
+
+test('with a real cube or the keyboard, a double turn is half full after its first quarter', () => {
+  for (const how of ['follow', 'type'] as const) {
+    const { player, now, cube } = setup();
+    const settle = () => { while (cube.busy) cube.finish(); };
+    player.load(startOf(parseAlgorithm('R U2 F')), parseAlgorithm('R U2 F'));
+    const seen = (move: string) => { player[how](move); const { step, half, fill } = now(); return [step, half, fill && [fill.tile, fill.from, fill.to]]; };
+    assert.deepEqual(seen('R'), [1, false, [1, 0, 100]]);
+    assert.deepEqual(seen('U'), [1, true, [2, 0, 50]]);
+    settle();
+    assert.equal(now().fill, null);
+    assert.deepEqual(seen("U'"), [1, false, [2, 50, 0]]);
+    seen('U');
+    assert.deepEqual(seen('L'), [1, false, null], 'a wrong turn fills nothing');
+    assert.deepEqual(seen("L'"), [1, true, null]);
+    assert.deepEqual(seen('U'), [2, false, [2, 50, 100]]);
+    if (how === 'follow') continue;
+    settle();
+    player.untype();
+    assert.deepEqual([now().step, now().half, now().fill], [1, true, { tile: 2, from: 100, to: 50 }], 'taken back, it is half full again');
+  }
 });
 
 test('clicking a move goes there, clicking it again undoes it', () => {

@@ -1,24 +1,15 @@
 import './smart.css';
-import { type ReactNode, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Segments, Swatches } from '../../components/controls.tsx';
+import { HOLD_TITLE, HowToHold, LiveStage } from '../../components/LiveStage.tsx';
 import { PageHeader } from '../../components/PageHeader.tsx';
 import { TipButton } from '../../components/Tip.tsx';
-import { useLiveRotation } from '../../components/useLiveRotation.ts';
 import { isSideOf } from '../../cube/colors.ts';
-import { SOLVED } from '../../cube/cube.ts';
-import { CubeView, LIVE_TURN } from '../../cube3d/CubeView.ts';
-import { DEFAULT_ANGLE } from '../../cube3d/camera.ts';
-import { caseLook } from '../../cube3d/look.ts';
 import { useKeyName } from '../../keys/Key.tsx';
-import { useCubeColors } from '../../state/appearance.ts';
 import { changeSettings, type Settings, useApp } from '../../state/appStore.ts';
 import { canConnect, openBluetoothSettings, smartCube, useSmartCube } from '../../state/smartCube.ts';
 import { howHeld } from '../../smart/words.ts';
 import { OpenPage } from '../openPage.ts';
-
-const CLOSE_UP = { ...DEFAULT_ANGLE, distance: 11 };
-/** Mostly from the front, so the two colors are easy to see. */
-const HOLDING = { yaw: 24, pitch: 30, distance: 11 };
 
 /** Finding, connecting and setting up a smart cube, one step at a time. */
 export function SmartPage() {
@@ -73,40 +64,6 @@ export function SmartPage() {
   );
 }
 
-/** The cube on the left. It only follows a cube that is connected. */
-function LiveStage({ live, holding }: { live: boolean; holding: boolean }) {
-  const { top, front } = useApp((s) => s.settings);
-  const colors = useCubeColors();
-  const place = useRef<HTMLDivElement>(null);
-  const view = useRef<CubeView>(null);
-  // Declared first, so the cube exists when the next effects run.
-  useLayoutEffect(() => {
-    const made = new CubeView(place.current!, caseLook(top, front));
-    view.current = made;
-    return () => made.dispose();
-  }, []);
-  useLayoutEffect(() => {
-    view.current?.setLook(caseLook(top, front, holding ? (_, piece) => piece.length === 1 : undefined));
-  }, [top, front, holding, colors]);
-  useLayoutEffect(() => view.current?.setAngle(holding ? HOLDING : CLOSE_UP), [holding]);
-  useLayoutEffect(() => {
-    view.current?.setState((!holding && smartCube.position) || SOLVED);
-    if (!live || holding) return;
-    const stops = [
-      smartCube.on('turn', ({ move }) => view.current?.turn(move, LIVE_TURN, () => {})),
-      smartCube.on('jump', ({ state }) => view.current?.setState(state)),
-    ];
-    return () => stops.forEach((s) => s());
-  }, [live, holding]);
-  useLiveRotation(view, live && !holding);
-  return (
-    <div className={`stage ${live ? '' : 'dim'}`}>
-      <div ref={place} className="cube" role="img" aria-label="3D cube" />
-      {live && !holding && <div className="tag"><i />Live cube</div>}
-    </div>
-  );
-}
-
 function Title({ title, children }: { title: string; children: ReactNode }) {
   return <><h2>{title}</h2><p className="about">{children}</p></>;
 }
@@ -115,9 +72,7 @@ function HoldLikeThis({ onDone }: { onDone: () => void }) {
   const { top, front } = useApp((s) => s.settings);
   return (
     <>
-      <Title title="Hold your cube like this">
-        Put <b>{top.toLowerCase()} on top</b> and <b>{front.toLowerCase()} in front</b>. Only look at the center of each side. It's fine if your cube is scrambled.
-      </Title>
+      <Title title={HOLD_TITLE}><HowToHold /></Title>
       <button className="button primary wide" onClick={onDone}>Mine looks like this</button>
       <div className="part">
         <h3>Hold it differently?</h3>
@@ -132,6 +87,7 @@ function HoldLikeThis({ onDone }: { onDone: () => void }) {
 /** Whatever comes next, from looking for a cube to its settings. */
 function Step() {
   const { phase, found, cube, battery, problem } = useSmartCube();
+  const method = useApp((s) => s.settings.method);
   const openPage = useContext(OpenPage);
   const again = () => void smartCube.look();
   const connect = () => { if (cube) void smartCube.connect(cube); };
@@ -141,7 +97,7 @@ function Step() {
       <>
         <div className="head"><h2>{cube?.name}</h2>{battery !== null && <span>{battery}% battery</span>}</div>
         <p className="about">Turn a side to check that it follows.</p>
-        <button className="button primary wide" onClick={() => openPage('solve')}>Go to Solve</button>
+        <button className="button primary wide" onClick={() => openPage(method === 'beginner' ? 'help' : 'solve')}>Go to Solve</button>
         <div className="part choices"><Choices /></div>
         <div className="part"><button className="button quiet-large disconnect" onClick={() => smartCube.disconnect()}>Disconnect</button></div>
       </>

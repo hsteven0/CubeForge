@@ -11,6 +11,7 @@ export let smartCube: SmartCube;
 export let openBluetoothSettings: () => void = () => {};
 /** Whether this version of CubeForge can connect at all. */
 export let canConnect = false;
+export const ONLY_WINDOWS = 'This only works in the Windows app for now.';
 
 export function startSmartCube(link: CubeLink | null): void {
   smartCube = new SmartCube(link, { load: (address) => getApp().cubeCorrections.get(address) ?? null, save: setCubeCorrection });

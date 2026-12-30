@@ -25,7 +25,7 @@ export interface FollowStatus {
   mode: 'off' | 'making' | 'scramble' | 'ready' | 'solving' | 'over';
   /** The scramble to turn, which starts from how the cube was. */
   moves: readonly Move[];
-  tiles: readonly ('done' | 'now' | '')[];
+  tiles: readonly ('done' | 'now' | 'half' | '')[];
   back: readonly Move[];
   /** The cube wasn't solved, so this scramble isn't the usual one. */
   isRoute: boolean;

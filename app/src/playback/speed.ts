@@ -4,6 +4,8 @@
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 6, 0] as const;
 /** At 1×, in ms. */
 const TURN = 600;
+/** Beginners turn their own cube along, so there 1× is a whole second. */
+const BEGINNER_TURN = 1000;
 
 /**
  * What is saved is a number on the slider that CubeForge 1.0.0 had, from 60 to 640, so that it still opens the same settings. There 1× was 260,
@@ -24,10 +26,13 @@ export const stepOf = (position: number): number => SPEEDS.findIndex((s) => s ==
 export const positionOf = (step: number): number => saved(SPEEDS[step]);
 
 /** How long one turn takes, in ms. */
-export const turnTime = (position: number): number => {
+const timeAt = (position: number, normal: number): number => {
   const speed = speedFrom(position);
-  return speed ? TURN / speed : 0;
+  return speed ? normal / speed : 0;
 };
+export const turnTime = (position: number): number => timeAt(position, TURN);
+/** The same in beginner mode. */
+export const beginnerTurnTime = (position: number): number => timeAt(position, BEGINNER_TURN);
 export const speedLabel = (step: number): string => (SPEEDS[step] ? `${SPEEDS[step]}×` : 'Instant');
 
 /** The steps of a replay: slower than it really was, up to the real speed. */

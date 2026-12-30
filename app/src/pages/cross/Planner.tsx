@@ -6,7 +6,7 @@ import { MoveTiles, PlayerBar, playerKey } from '../../components/PlayerBar.tsx'
 import { isPopupOpen } from '../../components/Popup.tsx';
 import { SOLVED } from '../../cube/cube.ts';
 import type { Move } from '../../cube/notation.ts';
-import { useKeyboard, useKeyboardTurns } from '../../keys/keyboard.ts';
+import { useOnScreen, useTurns } from '../../keys/keyboard.ts';
 import { TypedCube } from '../../keys/typing.ts';
 import type { CubeView } from '../../cube3d/CubeView.ts';
 import { PAIRS_IN } from '../../cross/options.ts';
@@ -62,10 +62,11 @@ export function Planner({ plan, onChange }: { plan: Plan; onChange: (plan: Plan)
   });
   useEffect(() => () => rememberStep(), []);
 
-  /** How many moves someone's own solution took on their smart cube or with the keyboard. */
+  /** How many moves someone's own solution took on their smart cube or on screen. */
   const [won, setWon] = useState<{ for: typeof current; moves: number } | null>(null);
   const solvedIn = !shown && won?.for === current ? won?.moves : undefined;
-  const byKeyboard = useKeyboard();
+  const screenWith = useOnScreen();
+  const onScreen = screenWith !== null;
   const isSolved = crossGoal(pairs ?? []);
   const glow = useMemo(() => (!way || solvedIn !== undefined ? undefined : shown ? (highlight ? way.next() : undefined) : hints >= GLOWS ? way.start : undefined), [way, solvedIn, shown, highlight, hints >= GLOWS]);
   const typed = useRef(new TypedCube());
@@ -74,8 +75,8 @@ export function Planner({ plan, onChange }: { plan: Plan; onChange: (plan: Plan)
     player.current?.letGo();
     view.current?.setState(typed.current.state);
   };
-  const startTyping = useEffectEvent(() => { if (byKeyboard && !shown) scrambleTyped(); });
-  useLayoutEffect(() => startTyping(), [byKeyboard, current]);
+  const startTyping = useEffectEvent(() => { if (onScreen && !shown) scrambleTyped(); });
+  useLayoutEffect(() => startTyping(), [onScreen, current]);
   const spin = (before: string, move: Move | null) => {
     if (!move) return;
     player.current?.letGo();
@@ -83,7 +84,8 @@ export function Planner({ plan, onChange }: { plan: Plan; onChange: (plan: Plan)
     view.current?.turn(move, Math.min(turnTime(getApp().settings.speed), TYPED_TURN), () => {});
     if (current && won?.for !== current && isSolved(typed.current.straight)) setWon({ for: current, moves: typed.current.count });
   };
-  useKeyboardTurns({
+  useTurns({
+    grab: () => player.current?.halt(),
     turn(move) {
       // With the solution on screen its tiles follow along.
       if (shown) {
@@ -132,7 +134,7 @@ export function Planner({ plan, onChange }: { plan: Plan; onChange: (plan: Plan)
   };
   const show = () => {
     markUsed(current!);
-    if (byKeyboard) player.current?.rewind();
+    if (onScreen) player.current?.rewind();
     onChange({ for: current, hints, shown: true, step: 0 });
   };
 
@@ -140,7 +142,7 @@ export function Planner({ plan, onChange }: { plan: Plan; onChange: (plan: Plan)
     if (isPopupOpen() || !current) return;
     playerKey(e, shown ? {
       go: act((p) => p.togglePlay()), restart: act((p) => p.rewind()), next: act((p) => p.stepBy(1)), previous: act((p) => p.stepBy(-1)),
-    } : { hint: nextHint, ...(byKeyboard && { restart: () => { setWon(null); scrambleTyped(); } }) });
+    } : { hint: nextHint, ...(onScreen && { restart: () => { setWon(null); scrambleTyped(); } }) });
   });
   useEffect(() => {
     window.addEventListener('keydown', onKey);
@@ -178,7 +180,7 @@ export function Planner({ plan, onChange }: { plan: Plan; onChange: (plan: Plan)
                 <div className="case-title">
                   <div>
                     <h2>{solvedIn !== undefined ? `Solved in ${plural(solvedIn, 'move')}` : shown ? 'Solution' : 'Plan it in your head'}</h2>
-                    <p>{solvedIn !== undefined ? `The suggested solution takes ${solution.length}.` : shown ? `${type} in ${plural(solution.length, 'move')}${pairs?.length ? `, ${pairs.map((s) => SLOT_NAMES[s].toLowerCase()).join(' and ')}` : ''}` : byKeyboard ? 'Then try it with your keyboard.' : 'Stuck? Take a hint.'}</p>
+                    <p>{solvedIn !== undefined ? `The suggested solution takes ${solution.length}.` : shown ? `${type} in ${plural(solution.length, 'move')}${pairs?.length ? `, ${pairs.map((s) => SLOT_NAMES[s].toLowerCase()).join(' and ')}` : ''}` : onScreen ? `Then try it with ${screenWith}.` : 'Stuck? Take a hint.'}</p>
                   </div>
                   <div className="actions">
                     {!shown && (
@@ -192,7 +194,7 @@ export function Planner({ plan, onChange }: { plan: Plan; onChange: (plan: Plan)
                 </div>
                 {shown ? (
                   <>
-                    <MoveTiles moves={solution} status={status} act={act} />
+                    <MoveTiles cube={view} moves={solution} status={status} act={act} />
                     <PlayerBar status={status} act={act} />
                   </>
                 ) : hints > 0 && <div className="hints" role="status">{texts.slice(0, hints).map((h) => <div key={h}>{h}</div>)}</div>}

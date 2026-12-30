@@ -1,0 +1,1551 @@
+/* The start */
+.guide-start {
+  flex: 1;
+}
+
+.start-cube {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.start-cube.waiting {
+  visibility: hidden;
+}
+
+.guide-start .choose {
+  padding: 22px 28px 24px;
+  text-align: center;
+}
+
+.guide-start h2 {
+  font-size: var(--text-25);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.15;
+}
+
+.guide-start .choose > p {
+  color: var(--muted);
+  margin: 5px 0 18px;
+}
+
+.guide-start .choose > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.guide-start .choose > div button {
+  border: 2px solid transparent;
+  border-radius: var(--round-panel);
+  background: var(--raised);
+  padding: 15px 17px 16px;
+  text-align: left;
+  font-size: var(--text-16);
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+}
+
+.guide-start .choose > div button:hover {
+  background: var(--raised-hover);
+  border-color: var(--accent-text);
+}
+
+.guide-start .choose > div button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Only switched off on the website. Why has to be easy to read. */
+.guide-start .choose > div button.not-here {
+  opacity: 1;
+  color: var(--muted);
+}
+
+.guide-start small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--text-13);
+  line-height: 1.4;
+}
+
+/* On top of the cube */
+.marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.say-turn {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 3;
+  font-size: var(--text-17);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.say-turn.bad {
+  color: var(--red);
+}
+
+.why {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+}
+
+.why > div {
+  position: relative;
+  width: 268px;
+  background: color-mix(in srgb, var(--raised) 94%, transparent);
+  border-radius: var(--round-panel);
+  padding: 10px 34px 11px 13px;
+  font-size: var(--text-13);
+  line-height: 1.42;
+}
+
+.why > div > button {
+  position: absolute;
+  right: 6px;
+  top: 5px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--round-tile);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-17);
+  line-height: 1;
+}
+
+.why > div > button:hover {
+  background: var(--raised-hover);
+  color: var(--ink);
+}
+
+.guide-view .label {
+  margin-top: 14px;
+}
+
+.guide-view .speed input {
+  width: 145px;
+}
+
+.guide-view .note {
+  margin: 10px 0;
+}
+
+/* Under it */
+.guide .which {
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.guide .which span {
+  min-width: 84px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.guide .which .icon-button {
+  width: 32px;
+  height: 32px;
+  color: var(--ink);
+}
+
+.guide .which .icon-button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.guide .turns {
+  position: relative;
+}
+
+/* The words take the place of the turns, so nothing below them moves. */
+.guide .turns.done > div {
+  visibility: hidden;
+}
+
+.guide .turns > p {
+  position: absolute;
+  inset: 0;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: var(--text-15);
+  line-height: 1.5;
+}
+
+.guide-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.guide-tiles > div > small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-12-5);
+  margin-bottom: 4px;
+}
+
+.guide-tiles > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+
+.guide-tiles.many {
+  gap: 10px 12px;
+}
+
+.guide-tiles.many > div + div {
+  padding-left: 12px;
+}
+
+.guide-tiles.many .tiles {
+  gap: 3px;
+}
+
+.guide-tiles.many .tile {
+  min-width: 33px;
+  font-size: var(--text-15);
+}
+
+:is(.guide-tiles, .all-turns) .tile.next {
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
+.guide-tiles .tile.to {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--on-tile) 55%, transparent);
+}
+
+.guide .buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  min-height: 42px;
+}
+
+.guide .buttons .button:not(.small) {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.guide .buttons .primary {
+  width: 138px;
+  font-size: var(--text-15);
+}
+
+.guide .buttons .primary.wide-words {
+  width: auto;
+  padding: 8px 16px;
+}
+
+.guide .buttons .button:nth-child(2) {
+  width: 116px;
+}
+
+.guide .buttons .button:nth-child(3) {
+  width: 124px;
+}
+
+.guide .buttons .small {
+  margin-left: auto;
+}
+
+.guide .case-title.solved {
+  margin: 0;
+}
+
+/* The seven steps */
+.guide-steps {
+  padding: 14px 1px 0 14px;
+}
+
+.guide-steps header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 13px 12px 0;
+}
+
+.guide-steps header b {
+  font-size: var(--text-17);
+}
+
+.guide-steps header span {
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+.guide-steps footer {
+  display: flex;
+  gap: 8px;
+  margin-right: 13px;
+  padding: 11px 0 13px;
+  border-top: 1px solid var(--row-line);
+}
+
+.guide-steps footer .button {
+  flex: 1;
+  padding: 4px 6px;
+}
+
+.guide-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.guide-steps li {
+  position: relative;
+  padding-bottom: 3px;
+}
+
+.guide-steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 30px;
+  bottom: -5px;
+  width: 2px;
+  background: var(--row-line);
+}
+
+.guide-steps li.done:not(:last-child)::before {
+  background: var(--accent-text);
+}
+
+.guide-steps li > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 5px 0;
+  text-align: left;
+  border-radius: var(--round-tab);
+  color: var(--muted);
+}
+
+.guide-steps li > button:disabled {
+  cursor: default;
+}
+
+.guide-steps li > button b {
+  flex: 1;
+  font-weight: 600;
+  font-size: var(--text-14-5);
+}
+
+.guide-steps li > button:hover:not(:disabled) b,
+.guide-steps .done > button b {
+  color: var(--ink);
+}
+
+.guide-steps li > button small {
+  font-size: var(--text-12-5);
+  color: var(--count);
+}
+
+.guide-steps li > button > span {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--round-tab);
+  background: var(--tile);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: var(--text-13);
+  flex: none;
+}
+
+.guide-steps .done > button > span {
+  background: var(--known);
+  color: var(--on-known);
+}
+
+.guide-steps .now > button > span {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.guide-steps .now > button b {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: var(--text-16);
+}
+
+.guide-steps :is(.pieces, .things) {
+  margin: 3px 0 10px 38px;
+}
+
+.guide-steps .pieces small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-12-5);
+  margin-bottom: 4px;
+}
+
+.guide-steps .pieces > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.guide-steps .pieces button {
+  border: 2px solid transparent;
+  border-radius: var(--round-row);
+  background: var(--raised);
+  padding: 5px;
+  display: flex;
+  gap: 2px;
+  position: relative;
+}
+
+.guide-steps .pieces button:hover {
+  background: var(--raised-hover);
+}
+
+.guide-steps .pieces i {
+  width: 14px;
+  height: 20px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--faded);
+}
+
+.guide-steps .pieces .now {
+  border-color: var(--accent-text);
+}
+
+.guide-steps .pieces .done i {
+  opacity: 0.32;
+}
+
+.guide-steps .pieces .done::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 13px;
+  height: 7px;
+  border: solid var(--accent-text);
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+.guide-steps .things {
+  display: grid;
+  gap: 2px;
+}
+
+.guide-steps .things button {
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border-radius: var(--round-tile);
+  color: var(--muted);
+  font-size: var(--text-13-5);
+}
+
+.guide-steps .things button:hover {
+  background: var(--raised);
+}
+
+.guide-steps .things .now {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.guide-steps .things .done {
+  text-decoration: line-through;
+  text-decoration-color: var(--accent-text);
+}
+
+.yellow-way {
+  padding: 8px 0 14px;
+  margin-left: 36px;
+}
+
+.way,
+.way > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.way > span > span {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 3px 2px 4px;
+  border-radius: var(--round-row);
+  opacity: 0.5;
+}
+
+.way > .now > span {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
+.way small {
+  font-size: var(--text-12);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.way rect {
+  fill: var(--tile);
+}
+
+.way .yellow {
+  fill: var(--cube-yellow);
+}
+
+.way i {
+  width: 5px;
+  height: 5px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  flex: none;
+}
+
+.yellow-way p {
+  margin-top: 10px;
+  font-size: var(--text-13);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Learning the steps, at the start of Solve */
+.learn-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 22px;
+  padding: 11px 17px;
+  border: 0;
+  border-radius: var(--round-panel);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: left;
+}
+
+.learn-bar:hover {
+  background: var(--raised);
+}
+
+.learn-bar > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.learn-bar > span:first-child {
+  display: flex;
+  gap: 7px;
+  flex: none;
+}
+
+.learn-bar i {
+  --lit: var(--muted);
+  --dim: var(--tile);
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--round-tab);
+  background: var(--raised);
+}
+
+.learn-bar i.white {
+  --lit: var(--step-white);
+}
+
+.learn-bar i.yellow {
+  --lit: var(--step-yellow);
+}
+
+.learn-bar i.done {
+  background: none;
+  color: var(--accent-text);
+}
+
+.learn-bar i.next {
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
+.learn-bar > span:nth-child(2) {
+  flex: 1;
+}
+
+.learn-bar b {
+  display: block;
+  font-size: var(--text-15);
+}
+
+.guide-start .learn-bar small {
+  display: block;
+  margin-top: 1px;
+}
+
+/* On top of the cube */
+.practice-step {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 4;
+}
+
+.back-to-solve {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  z-index: 4;
+}
+
+.back-to-solve.lower {
+  top: 48px;
+}
+
+.button.look-here {
+  animation: look-here 1.8s ease-out 0.8s 4;
+}
+
+@keyframes look-here {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 60%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 13px transparent;
+  }
+}
+
+/* The page of a step */
+.guide .reason {
+  margin: -4px 0 12px;
+  color: var(--muted);
+  max-width: 76ch;
+  line-height: 1.45;
+}
+
+.guide .turns {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.guide .turns > .way {
+  margin-left: auto;
+}
+
+.step-side .inside > * {
+  margin-left: 0;
+}
+
+.step-side .inside:not(:empty) {
+  margin-top: 16px;
+}
+
+.step-side .goal {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.step-side .goal p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-13-5);
+}
+
+.mini-cube {
+  display: block;
+  width: 74px;
+  height: 74px;
+}
+
+.step-side .run-into {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--row-line);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.step-side .run-into b {
+  color: var(--ink);
+  display: block;
+}
+
+.step-side .run-into > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+.step-side .run-into .button:not(.primary) {
+  color: var(--ink);
+}
+
+.step-side .run-into .small-cases {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 11px 0;
+}
+
+.small-cases button {
+  flex: 0 1 50px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--raised);
+}
+
+.small-cases button:hover {
+  background: var(--raised-hover);
+}
+
+.small-cases .mini-cube {
+  width: 100%;
+  height: auto;
+}
+
+.beginner-case {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--round-row);
+  background: var(--raised);
+  padding: 7px 10px;
+  text-align: left;
+}
+
+.beginner-case:hover {
+  background: var(--row-hover);
+}
+
+.beginner-case[aria-pressed='true'] {
+  border-color: var(--accent-text);
+}
+
+.beginner-case .mini-cube {
+  width: 58px;
+  height: 58px;
+}
+
+.beginner-case small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-13);
+}
+
+.guide-steps .pieces .hidden {
+  cursor: default;
+}
+
+.guide-steps .pieces .hidden i {
+  visibility: hidden;
+}
+
+.known-step {
+  color: var(--accent-text);
+}
+
+.popup.all-steps {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 430px;
+  padding: 26px 30px 24px;
+  text-align: center;
+}
+
+.all-steps h2 {
+  margin: 12px 0 6px;
+  font-size: var(--text-23);
+  font-weight: 750;
+  font-stretch: 110%;
+}
+
+.all-steps p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.all-steps > div {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* The ring around the first picture needs its room. */
+.step-side .way {
+  padding: 3px 0 0 3px;
+}
+
+.step-side footer .with-icon {
+  justify-content: center;
+}
+
+/* Entering the colors of a cube */
+.enter-cube {
+  grid-template-columns: minmax(0, 1fr) 372px;
+}
+
+.entry-cube {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.entry-cube canvas {
+  transition: opacity 0.32s ease;
+}
+
+.entry-cube.away canvas {
+  opacity: 0;
+}
+
+.entry-cube .how {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18px;
+  z-index: 3;
+  text-align: center;
+  font-size: var(--text-18);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.small-sides {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.small-sides button {
+  border: 2px solid transparent;
+  border-radius: var(--round-row);
+  background: none;
+  padding: 5px;
+}
+
+.small-sides button:hover:not(:disabled) {
+  background: var(--raised-hover);
+}
+
+.small-sides button:disabled {
+  cursor: default;
+}
+
+.small-sides .now {
+  border-color: var(--accent-text);
+}
+
+.small-side {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  width: 44px;
+}
+
+.small-side i {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--method-later);
+}
+
+.small-side .wrong {
+  outline: 2px solid var(--red);
+}
+
+.enter-panel {
+  padding: 20px 22px 12px;
+}
+
+.enter-panel .ask small {
+  color: var(--muted);
+  font-size: var(--text-13);
+  font-weight: 600;
+}
+
+.enter-panel h2 {
+  margin-top: 2px;
+  font-size: var(--text-23);
+  font-weight: 750;
+  font-stretch: 108%;
+  line-height: 1.2;
+}
+
+.enter-panel h2.bad {
+  color: var(--red);
+}
+
+.enter-panel .ask p {
+  margin-top: 8px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.enter-panel .filling {
+  min-height: 88px;
+}
+
+.color-name {
+  border-radius: 5px;
+  padding: 1px 7px 2px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.faces-you {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--raised);
+  border-radius: var(--round-panel);
+  padding: 14px 16px;
+  margin-top: 20px;
+}
+
+.faces-you > div {
+  flex: none;
+  width: 72px;
+}
+
+.faces-you .small-side {
+  width: 72px;
+  gap: 3px;
+}
+
+.faces-you .small-side i {
+  border-radius: 5px;
+}
+
+.faces-you p {
+  font-size: var(--text-15-5);
+  line-height: 1.4;
+}
+
+.top-color {
+  display: block;
+  border-radius: var(--round) var(--round) 3px 3px;
+  margin-bottom: 6px;
+  padding: 4px;
+  text-align: center;
+  font-size: var(--text-12-5);
+  font-weight: 700;
+}
+
+.faces-you .top-color {
+  margin-bottom: 4px;
+  padding: 3px 0;
+  font-size: var(--text-10);
+  white-space: nowrap;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 16px;
+  align-items: end;
+  margin-top: 16px;
+}
+
+.big-side > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.big-side button {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 10px;
+  background: var(--square-empty);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.big-side button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.big-side button:disabled {
+  cursor: default;
+}
+
+.big-side .empty {
+  outline: 2px solid color-mix(in srgb, var(--accent-text) 38%, transparent);
+  outline-offset: 1px;
+}
+
+.big-side .wrong {
+  outline: 3px solid var(--red);
+  outline-offset: -1px;
+}
+
+.big-side .next {
+  --pulse: var(--accent-text);
+  outline: 3px solid var(--pulse);
+  outline-offset: 3px;
+  animation: next-square 1.4s ease-in-out infinite;
+}
+
+.big-side .wrong.next {
+  --pulse: var(--red);
+}
+
+.big-side .next.empty::after {
+  content: '?';
+  font-size: var(--text-25);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.big-side .by-itself::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark-edge);
+  opacity: 0.42;
+}
+
+@keyframes next-square {
+  50% {
+    outline-offset: 1px;
+    outline-color: color-mix(in srgb, var(--pulse) 45%, transparent);
+  }
+}
+
+.palette {
+  display: grid;
+  gap: 6px;
+}
+
+.palette button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 33px;
+  border: 2px solid transparent;
+  border-radius: var(--round-row);
+  background: var(--raised);
+  padding: 4px 6px;
+  text-align: left;
+  font-size: var(--text-13);
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+/* Like Turquoise, which only own sticker colors can be. */
+.palette .long {
+  gap: 5px;
+  font-size: var(--text-11);
+}
+
+.palette button:hover {
+  background: var(--raised-hover);
+}
+
+.palette button:active {
+  transform: scale(0.97);
+}
+
+.palette button[aria-pressed='true'] {
+  border-color: var(--accent-text);
+}
+
+.palette.resting button {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.palette i,
+.look-at i {
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  flex: none;
+  box-shadow: inset 0 0 0 1px var(--faded);
+}
+
+.palette u {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--faint);
+}
+
+.enter-panel .go-on {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  color: var(--muted);
+}
+
+.enter-panel .go-on .primary {
+  min-height: 44px;
+  padding: 8px 22px;
+  font-size: var(--text-15);
+}
+
+.look-at {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.look-at b {
+  width: 100%;
+}
+
+.look-at .button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.enter-panel footer {
+  display: flex;
+  justify-content: space-between;
+  margin: auto -10px 0;
+}
+
+.entry-tips .letters {
+  white-space: nowrap;
+}
+
+.mouse-tips {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px 14px;
+  align-items: center;
+  margin: 13px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.mouse-icon {
+  display: block;
+}
+
+.mouse-icon .top {
+  fill: var(--raised-hover);
+}
+
+.mouse-icon .meant {
+  fill: var(--accent-text);
+}
+
+/* Drawn like the rest of the picture, so it's not in the chosen font. */
+.mouse-icon text {
+  font-family: var(--archivo);
+}
+
+.mouse-icon .line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.7;
+}
+
+/* With a real cube */
+.hold-line {
+  position: absolute;
+  left: 14px;
+  top: 40px;
+  z-index: 3;
+  max-width: 300px;
+  color: var(--muted);
+  font-size: var(--text-13);
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.turn-real {
+  margin-left: auto;
+  max-width: 150px;
+  color: var(--muted);
+  font-size: var(--text-13);
+  line-height: 1.3;
+}
+
+.stage:has(.back-to-solve.lower) .hold-line {
+  top: 88px;
+}
+
+/* The real cube, until it's mixed up. Only the real one can be turned. */
+.guide.mix-up {
+  flex: 1;
+}
+
+.guide.mix-up .cube {
+  pointer-events: none;
+}
+
+.guide.mix-up .case-title b {
+  color: var(--ink);
+}
+
+.guide.mix-up .buttons .button {
+  width: auto;
+}
+
+.guide.mix-up .buttons .button:not(.small) {
+  padding: 8px 20px;
+}
+
+/* A film */
+.watch-film {
+  margin-top: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.film {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Nothing can be dragged there, because the film moves the camera. */
+.film .cube {
+  pointer-events: none;
+}
+
+.film-foot {
+  border-top: 1px solid var(--line);
+  padding: 0 24px 20px;
+}
+
+.film-bar {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 16px;
+}
+
+.film-bar button {
+  flex: 1;
+  height: 18px;
+  border: 0;
+  background: none;
+  padding: 7px 0;
+}
+
+.film-bar button::before,
+.film-bar i {
+  content: '';
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tile);
+}
+
+.film-bar i {
+  margin-top: -4px;
+  width: 0;
+  background: var(--accent);
+}
+
+.film-text {
+  text-align: center;
+  min-height: 66px;
+}
+
+.film-text h2 {
+  font-size: var(--text-25);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.2;
+}
+
+.film-text p {
+  margin-top: 6px;
+  font-size: var(--text-16);
+  color: var(--muted);
+}
+
+.film-text b {
+  color: var(--ink);
+}
+
+.film-buttons {
+  display: grid;
+  grid-template-columns: 1fr 104px 112px 104px 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.film-buttons .button {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.film-buttons .button:first-child {
+  grid-column: 2;
+}
+
+.film-buttons .button:last-child {
+  grid-column: 5;
+  justify-self: end;
+}
+
+.film-pictures,
+.film-turns {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+:is(.film-pictures, .film-turns).on {
+  opacity: 1;
+}
+
+.film-pictures {
+  left: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+
+.film-pictures span {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 5px 7px 6px;
+  border-radius: var(--round-row);
+  opacity: 0.4;
+  transition: opacity 0.3s, box-shadow 0.3s;
+}
+
+.film-pictures .now {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
+.film-pictures small {
+  font-size: var(--text-12-5);
+  line-height: 1.1;
+}
+
+.film-pictures rect {
+  fill: var(--tile);
+}
+
+.film-pictures rect.yellow {
+  fill: var(--cube-yellow);
+}
+
+.film-pictures > i {
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(135deg);
+  margin: -3px 0 1px;
+}
+
+.film-turns {
+  right: 28px;
+  min-width: 164px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.film-turns > small {
+  font-size: var(--text-13-5);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.film-turns > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  width: 164px;
+}
+
+.film-turns > .six {
+  width: 124px;
+}
+
+.film-turns > .many {
+  justify-content: flex-start;
+}
+
+.film-turns .tile {
+  font-size: var(--text-16);
+}
+
+.film-turns > b {
+  font-size: var(--text-14-5);
+  line-height: 1.35;
+}
+
+.film-big {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-44);
+  font-weight: 750;
+  font-stretch: 95%;
+}
+
+.film-big .key {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  min-width: 60px;
+  max-width: 84px;
+  height: 56px;
+  border-radius: 10px;
+  background: var(--film-key);
+  color: var(--on-film-key);
+  font-size: var(--text-30);
+  box-shadow: 0 6px 0 var(--film-key-edge);
+  margin-top: -6px;
+  animation: film-key 0.5s 1.15s both;
+}
+
+/* A pause stops the key too. */
+.film.held .key {
+  animation-play-state: paused;
+}
+
+@keyframes film-key {
+  30%,
+  60% {
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 var(--film-key-edge);
+  }
+}
+
+/* The turns */
+.turns-foot .case-title {
+  min-height: 51px;
+}
+
+.turns-foot .case-title p {
+  margin-top: 3px;
+  min-height: 21px;
+}
+
+.all-turns {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.all-turns > div {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+}
+
+.all-turns > div:last-child {
+  border-left: 1px solid var(--row-line);
+  padding-left: 6px;
+}
+
+.all-turns small {
+  font-size: var(--text-12-5);
+  color: var(--muted);
+}
+
+.all-turns .tile {
+  width: 100%;
+  min-width: 0;
+  height: 33px;
+  font-size: var(--text-15);
+}
+
+.all-turns .tile.now:hover {
+  background: var(--accent);
+}
+
+.all-turns .tile.bad:hover {
+  background: var(--red);
+}
+
+.how-to-read {
+  margin: 20px 0 4px;
+}
+
+.how-to-read > b {
+  display: block;
+  margin-bottom: 9px;
+}
+
+.how-to-read > div {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 11px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.how-to-read .tile {
+  min-width: 31px;
+  height: 31px;
+  font-size: var(--text-15);
+}
+
+.how-to-read p {
+  color: var(--muted);
+  line-height: 1.35;
+}

@@ -4,6 +4,7 @@ const PATHS = {
   play: 'M4 2l10 6-10 6z',
   pause: 'M3 2h4v12H3zM9 2h4v12H9z',
   back: 'M12 2L4 8l8 6z',
+  again: 'M8 1.2v2.1a5.3 5.3 0 1 1-5 3.5l1.7.6A3.5 3.5 0 1 0 8 5.1v2.1L3.9 4.2z',
   forward: 'M4 2l8 6-8 6z',
   rewind: 'M2 2h2.5v12H2zM14 2L6 8l8 6z',
   eye: 'M8 3C4 3 1.5 6 .8 8c.7 2 3.2 5 7.2 5s6.5-3 7.2-5C14.5 6 12 3 8 3zm0 8a3 3 0 110-6 3 3 0 010 6z',
@@ -21,19 +22,28 @@ export function Icon({ name, size = 16 }: { name: keyof typeof PATHS; size?: num
 }
 
 /** Nine stickers, 1 for a lit one. */
-export function PatternIcon({ pattern }: { pattern: string }) {
+export function PatternIcon({ pattern, size = 26 }: { pattern: string; size?: number }) {
   return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
       {[...pattern].map((c, i) => (
-        <rect key={i} x={(i % 3) * 9} y={Math.floor(i / 3) * 9} width="8" height="8" rx="2" fill={c === '1' ? 'var(--lit)' : 'var(--dim)'} />
+        <rect key={i} x={(i % 3) * 9} y={Math.floor(i / 3) * 9} width="8" height="8" rx="2" className={c === '1' ? 'lit' : undefined} fill={c === '1' ? 'var(--lit)' : 'var(--dim)'} />
       ))}
     </svg>
   );
 }
 
-export function CubeIcon() {
+/** An arrow going around. */
+export function TurnIcon({ size }: { size: number }) {
   return (
-    <svg width="26" height="27" viewBox="0 0 26 27" fill="var(--lit)" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 21 21" fill="none" stroke="var(--lit)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17.4 12.2a7 7 0 1 1-2-6.7" /><path d="M16.4 1.6v4.6h-4.6" />
+    </svg>
+  );
+}
+
+export function CubeIcon({ large = false }: { large?: boolean }) {
+  return (
+    <svg width={large ? 56 : 26} height={large ? 58 : 27} viewBox="0 0 26 27" fill={large ? 'currentColor' : 'var(--lit)'} aria-hidden="true">
       <path d="M13 1l11 5.5-11 5.5L2 6.5z" />
       <path d="M1.5 9L12 14.3V26L1.5 20.5z" opacity=".7" />
       <path d="M24.5 9L14 14.3V26l10.5-5.5z" opacity=".45" />

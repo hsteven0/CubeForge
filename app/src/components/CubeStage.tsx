@@ -4,10 +4,11 @@ import { isSideOf } from '../cube/colors.ts';
 import { CubeView, type Glow } from '../cube3d/CubeView.ts';
 import { caseLook } from '../cube3d/look.ts';
 import { useCubeColors } from '../state/appearance.ts';
-import { changeSettings, useApp } from '../state/appStore.ts';
+import { changeSettings, mouseSwitch, useApp } from '../state/appStore.ts';
 import { useTiming } from '../timer/timing.ts';
 import { Swatches, Toggle } from './controls.tsx';
-import { KeyboardButton } from '../keys/KeyboardButton.tsx';
+import { ControlsButton } from '../keys/ControlsButton.tsx';
+import { mouseTurns, useMouse } from '../keys/keyboard.ts';
 import { smartCube, useIsLive } from '../state/smartCube.ts';
 import type { Held } from '../smart/HoldFinder.ts';
 import { howHeld } from '../smart/words.ts';
@@ -74,6 +75,9 @@ export function CubeStage({ cube, matters, keyboard, glow, pulses = false, highl
   }, [cube]);
   useLayoutEffect(() => cube.current?.setLook(look), [cube, look]);
   useLayoutEffect(() => cube.current?.setGlow(glow ?? NOTHING, canHoldAny, pulses), [cube, glow, canHoldAny, pulses]);
+  const mouse = useMouse();
+  const allowed = useApp((s) => mouseSwitch(s.settings)) === 'beginner' ? 'beginner' : 'everything';
+  useLayoutEffect(() => cube.current?.setHands(mouse ? { ...mouseTurns, allowed } : null), [cube, mouse, allowed]);
   useLiveRotation(cube, live && !still);
 
   return (
@@ -82,7 +86,7 @@ export function CubeStage({ cube, matters, keyboard, glow, pulses = false, highl
       <LiveTag />
       {children}
       <div className="stage-tools">
-        <KeyboardButton about={keyboard} />
+        <ControlsButton about={keyboard} />
         <button ref={button} className="button small view" inert={timing} onClick={() => setOpen(!open)}><span className="with-icon"><Icon name="eye" />View</span></button>
       </div>
       {open && (
@@ -105,7 +109,7 @@ export function CubeStage({ cube, matters, keyboard, glow, pulses = false, highl
               onChange={(on) => changeSettings({ onlyRelevant: on })} />
           )}
           {about && <Toggle label="Highlight pieces" note={about} on={highlight} onChange={(on) => changeSettings({ highlight: on })} />}
-          <p className="note">Drag the cube to turn it. Scroll to zoom.</p>
+          <p className="note">{mouse ? 'Drag next to the cube to look around it' : 'Drag the cube to turn it'}. Scroll to zoom.</p>
           {!live && <button className="button small" onClick={() => cube.current?.resetAngle()}>Reset angle</button>}
         </Menu>
       )}

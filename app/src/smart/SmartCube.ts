@@ -335,6 +335,16 @@ export class SmartCube {
     return multiply(multiply(center!.axes, multiply(opposite(center!.sensor), sensor)), opposite(axes));
   }
 
+  /** The last thing the sensor said, as it says it. Only two of these can be compared, and recenter() doesn't change them. */
+  get sensor(): Rotation | null {
+    return this.to;
+  }
+
+  /** Someone said how it was held, so what the sensor says about that can be trusted. */
+  get knowsHold(): boolean {
+    return this.to !== null && this.isCentered;
+  }
+
   /** How the sensor sees it held now, or null when it isn't clear or can't be trusted. */
   get seenHold(): Held | null {
     if (!this.to || !this.isCentered) return null;

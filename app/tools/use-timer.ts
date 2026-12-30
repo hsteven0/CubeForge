@@ -34,7 +34,7 @@ export async function useTimers(page: Page): Promise<string[]> {
     assert.match(await page.locator('.no-times').innerText(), /No times yet/);
     assert.equal(await time(page), '0.00'); assert.equal(await said(page), 'Scramble your cube, then hold Space');
     assert.ok(await button(page, 'Previous scramble').isDisabled());
-    for (const name of ['Keyboard', 'Bring them over']) assert.ok(await button(page, name).isEnabled(), name);
+    for (const name of ['Controls', 'Bring them over']) assert.ok(await button(page, name).isEnabled(), name);
   });
   await step('hold, ready, running and stop, with the right words and dimming', async () => {
     const before = await scrambleText(page);

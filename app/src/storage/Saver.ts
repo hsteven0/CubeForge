@@ -28,6 +28,8 @@ export class Saver {
   private settings: SavedSettings | null = null;
   private saving = false;
   private backedUp: string | null = null;
+  /** Something changed that is worth a copy of what was there before. */
+  private isWorthACopy = false;
   private isStopped = false;
 
   constructor(store: DataStore, onProblem: (message: string | null) => void, day = today) {
@@ -36,8 +38,10 @@ export class Saver {
     this.day = day;
   }
 
-  async open(steps: readonly UpgradeStep[] = UPGRADES): Promise<{ records: SavedRecord[]; settings: SavedSettings }> {
-    const { records, settings } = await this.store.readAll();
+  /** `first` are the settings of someone who never had CubeForge. Every version leaves something behind the first time it starts, so there is no doubt. */
+  async open(steps: readonly UpgradeStep[] = UPGRADES, first: SavedSettings | null = null): Promise<{ records: SavedRecord[]; settings: SavedSettings }> {
+    let { records, settings } = await this.store.readAll();
+    if (first && !records.length && !Object.keys(settings).length) await this.store.writeSettings(settings = first);
     // They stay when a solve is deleted, so that Undo brings them back. By now nobody can undo that any more.
     this.store.tidyRecordings().catch(() => {});
     this.backedUp = await this.store.lastBackup();
@@ -51,12 +55,17 @@ export class Saver {
   }
 
   save(changes: Change[]): void {
+    this.isWorthACopy = true;
     this.changes.push(...changes);
     this.start();
   }
 
-  /** Only the newest settings are kept while a save is busy. Dragging a slider makes a lot of them. */
-  saveSettings(settings: SavedSettings): void {
+  /**
+   * Only the newest settings are kept while a save is busy. Dragging a slider makes a lot of them. With `isMinor` they are saved without the daily
+   * backup, which would push out an older one for nothing.
+   */
+  saveSettings(settings: SavedSettings, isMinor = false): void {
+    if (!isMinor) this.isWorthACopy = true;
     this.settings = settings;
     this.start();
   }
@@ -177,10 +186,12 @@ export class Saver {
   }
 
   private async run(): Promise<string | null> {
-    // Without waiting for anything if possible, so a change is on its way to the disk at once.
-    const day = this.day();
-    const problem = this.backedUp !== null && this.backedUp >= day ? null : await this.backUp(day);
+    let problem: string | null = null;
     while ((this.changes.length || this.settings) && !this.isStopped) {
+      // Without waiting for anything if possible, so a change is on its way to the disk at once.
+      const day = this.day();
+      if (this.isWorthACopy && (this.backedUp === null || this.backedUp < day)) problem = await this.backUp(day);
+      this.isWorthACopy = false;
       const { changes, settings } = this;
       this.changes = [];
       this.settings = null;

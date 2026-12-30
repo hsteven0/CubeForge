@@ -7,7 +7,7 @@
 }
 
 /* While a solve runs, everything else steps back. */
-.app.timing :is(.sidebar, .header, .scramble, .side, .stage-hint, .stage-slots, .stage-tools .view, .stage-tools .keyboard:not(.on)) {
+.app.timing :is(.sidebar, .header, .scramble, .side, .stage-hint, .stage-slots, .stage-tools .view, .stage-tools .controls[inert]) {
   opacity: 0.18;
 }
 

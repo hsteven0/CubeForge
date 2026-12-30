@@ -1,6 +1,6 @@
 // Looks at every picture Chrome draws while the website reloads on a slow connection. None may be in the other theme or white.
 // Usage: node tools/check-reload.ts <website folder>
-import { chromium } from 'playwright-core';
+import { chromium, reopen } from './chrome.ts';
 import { serveSite } from './serve-site.ts';
 
 const site = await serveSite(process.argv[2], 4390);
@@ -21,7 +21,7 @@ for (const [theme, device, expected] of [['light', 'dark', '198,203,211'], ['dar
   cdp.on('Page.screencastFrame', (e) => { pictures.push(e.data); void cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }); });
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: 400e3, uploadThroughput: 400e3 });
   await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
-  await page.reload(); await page.locator('.case-row').first().waitFor(); await page.waitForTimeout(500);
+  await reopen(page); await page.waitForTimeout(500);
   const seen = new Set<string>(); for (const p of pictures) for (const s of await spots(p)) seen.add(s);
   const isRight = [...seen].every((s) => s === expected) && pictures.length > 1; if (!isRight) process.exitCode = 1;
   console.log(`${isRight ? 'ok ' : 'WRONG'} ${theme} on a ${device} device: ${pictures.length} pictures, colors ${[...seen].join(' and ')}`);

@@ -8,7 +8,7 @@ const PLL_ORDER = CASES.pll.map((c) => c.name);
 
 export const tiles = (page: Page) => page.locator('.tiles .tile');
 export const position = (page: Page) => page.locator('.position').innerText();
-const lit = (page: Page) => tiles(page).evaluateAll((all) => all.findIndex((t) => t.classList.contains('now')) + 1);
+const lit = (page: Page) => tiles(page).evaluateAll((all) => all.findIndex((t) => t.matches('.now, .fills')) + 1);
 /**
  * Exactly what is drawn, as text to compare. The graphics card forgets its picture once it is on the screen, so this lets the cube draw
  * again (scrolling by nothing changes nothing) and reads it right after that.
@@ -156,7 +156,7 @@ export async function useOllPage(page: Page): Promise<string[]> {
     await page.locator('.group-head .fold').first().click(); await row(page, 'OLL 1').locator('.open').click();
   });
   await step('nothing is switched off any more', async () => {
-    assert.ok(await page.getByRole('button', { name: 'Keyboard' }).isEnabled());
+    assert.ok(await page.getByRole('button', { name: 'Controls' }).isEnabled());
   });
   return did;
 }
