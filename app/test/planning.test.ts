@@ -121,13 +121,28 @@ class Someone {
     const solution = this.planning.solution!;
     return stage === 'back' ? [...way] : [...way, ...(here ? here.usual : asUsual(solution.moves, solution.front))];
   }
+  /**
+   * A cube can send a double turn as two quarter turns. When the first one was all that was missing, it's back at the scramble, and the second one
+   * is a new turn of one's own. Then the way back is asked for again. Anything else than that one turn would be a mistake.
+   */
+  backAgain(): boolean {
+    const { state } = this.plan.scramble!;
+    if (this.plan.stage !== 'plan' || this.cube.position === state) return false;
+    assert.equal(this.trail.since(state)?.length, 1, 'only the second half of a double turn');
+    this.planning.back();
+    this.check();
+    return true;
+  }
   /** Follows what is asked for, to the end. */
   follow() {
     const isBack = this.plan.stage === 'back';
     for (let i = 0; ; i++) {
       assert.ok(i < 60, 'it leads somewhere');
       const { player: { step, back, length, half }, plan } = this.status;
-      if (isBack && plan.stage !== 'back') break;
+      if (isBack && plan.stage !== 'back') {
+        if (!this.backAgain()) break;
+        continue;
+      }
       if (back.length) this.turn([back[0]]);
       else if (step >= length) break;
       else {
@@ -182,6 +197,7 @@ test('scramble, own turns, back to the scramble, and then the solution', async (
     assert.equal(s.plan.way.length, tidy(own).length);
     // A wrong turn in the middle is only a wrong turn.
     s.turn([pick(FACE_TURNS)]);
+    s.backAgain();
     // Or it was the only one that was missing.
     if (s.plan.stage === 'back') s.follow();
     assert.deepEqual([s.plan.stage, s.status.turns, s.status.follow!.mode], ['plan', 0, 'ready']);
