@@ -223,10 +223,6 @@
   font-size: var(--text-15);
 }
 
-:is(.guide-tiles, .all-turns) .tile.next {
-  box-shadow: 0 0 0 2px var(--accent-text);
-}
-
 .guide-tiles .tile.to {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--on-tile) 55%, transparent);
 }

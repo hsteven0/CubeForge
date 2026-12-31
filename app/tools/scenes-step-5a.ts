@@ -29,7 +29,7 @@ async function mockWith(p: Page, app: Page, page: 'solve' | 'cross' | 'oll', gui
   const number = CASES.oll.find((c) => c.name === name)?.number ?? 1;
   await p.evaluate(([where, moves, n, back]) => {
     const { S } = (window as any).__m;
-    if (where === 'cross') { Object.assign(S.x, { type: 'X-Cross', slots: ['BR'], res: ['BR'], diff: 'Medium', len: 8, scr: moves.join(' '), sol: ['R'], ap: true, rev: false, step: 0, hint: 0 }); S.cross.seq = [{ s: moves, scr: moves.join(' '), sol: ['R'], res: ['BR'], y: 'X-Cross' }]; } else S[where].seq = [where === 'solve' ? moves.join(' ') : { n, h: back.join(' '), s: moves, sl: 'FR' }];
+    if (where === 'cross') { Object.assign(S.x, { type: 'X-Cross', slots: ['BR'], res: ['BR'], scr: moves.join(' '), sol: ['R'], all: [{ m: 'R', k: 0, v: 1, g: 0, e: 1, b: 0, s: [0, 0], x: [] }], least: 1, pick: 0, pre: [], own: [], hs: {}, ap: true, rev: false, step: 0, hint: 0 }); S.cross.seq = [{ s: moves, scr: moves.join(' '), sol: ['R'], res: ['BR'], y: 'X-Cross' }]; } else S[where].seq = [where === 'solve' ? moves.join(' ') : { n, h: back.join(' '), s: moves, sl: 'FR' }];
     S[where].ti = 0;
   }, [page, all, number, inverse(turned)] as const);
   await act(p, 'cube', 'on'); await act(p, 'go', page); if (page !== 'solve') await act(p, 'mode', 'train'); await act(p, 'guide', guide);
@@ -56,12 +56,12 @@ export const scenes: Scene[] = [
   { name: 'tag-live', app: async (p) => { await pretend(p, (x) => { x.link.nearby = true; }); await waitFor('it again', async () => { await pretend(p, (x) => x.link.advertise()); return (await p.locator('.tag').innerText()) === 'Live cube'; }); }, mockup: async (p) => { await act(p, 'cube', 'on'); await act(p, 'go', 'oll'); } },
   {
     name: 'scramble-next-move-is-green',
-    app: async (p) => { await openPage(p, 'Solve'); await ready(p); await waitFor('green', async () => (await p.locator('.tile.now').count()) === 1); const moves = (await scrambleText(p)).split(' '); done = moves.slice(0, 3); await turn(p, done.join(' ')); await oneFrameLater(p); },
+    app: async (p) => { await openPage(p, 'Solve'); await ready(p); await waitFor('green', async () => (await p.locator('.tile.next').count()) === 1); const moves = (await scrambleText(p)).split(' '); done = moves.slice(0, 3); await turn(p, done.join(' ')); await oneFrameLater(p); },
     mockup: (p, a) => mockWith(p, a, 'solve', 'next', done),
   },
   {
     name: 'scramble-wrong-turn',
-    app: async (p) => { const next = parseAlgorithm(await p.locator('.tile.now').innerText())[0]; const wrong = FACES.indexOf(next[0]) % 3 === 1 ? "F' D" : "R' D"; await turn(p, wrong); done = [...done, ...wrong.split(' ')]; await oneFrameLater(p); },
+    app: async (p) => { const next = parseAlgorithm(await p.locator('.tile.next').innerText())[0]; const wrong = FACES.indexOf(next[0]) % 3 === 1 ? "F' D" : "R' D"; await turn(p, wrong); done = [...done, ...wrong.split(' ')]; await oneFrameLater(p); },
     mockup: (p, a) => mockWith(p, a, 'solve', 'wrong', done),
     after: async (p) => { await turn(p, (await p.locator('.scramble .tile').allInnerTexts()).join(' ')); done = done.slice(0, 3); },
   },
@@ -76,7 +76,7 @@ export const scenes: Scene[] = [
     name: 'skipped-scramble',
     app: async (p) => {
       // The scramble it skips, so the mockup can show the same case.
-      await openPage(p, 'OLL'); await p.getByRole('tab', { name: 'Trainer' }).click(); await ready(p); await waitFor('green', async () => (await p.locator('.scramble .tile.now').count()) === 1); done = (await scrambleText(p)).split(' ');
+      await openPage(p, 'OLL'); await p.getByRole('tab', { name: 'Trainer' }).click(); await ready(p); await waitFor('green', async () => (await p.locator('.scramble .tile.next').count()) === 1); done = (await scrambleText(p)).split(' ');
       await openPage(p, 'GAN i4'); await button(p, 'Skip it').click(); await openPage(p, 'OLL'); await waitFor('the case', async () => /on screen/.test(await said(p)));
     },
     mockup: async (p, a) => { await mockWith(p, a, 'oll', 'virt', done); }, after: async (p) => { await openPage(p, 'GAN i4'); await button(p, 'I scramble it').click(); },

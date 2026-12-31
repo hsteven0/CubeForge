@@ -24,14 +24,10 @@ interface Props {
   mayStart: () => boolean;
   onStart: (at: number) => void;
   onFinish: (finish: Finish) => void;
-  /** Shows the page's own cube again, when there is no smart cube. */
-  onOff?: () => void;
-  /** Takes over showing a turn. Returns whether it did. */
-  onShow?: (state: CubeState, move: string | null) => boolean;
 }
 
 /** Connects a page with a scramble to the smart cube, and shows its position on the cube of that page. */
-export function useFollowing({ view, scramble, isDone, skip = false, anyHold = false, attempt = 0, hidden = false, wanted = true, mayStart, onStart, onFinish, onShow, onOff }: Props) {
+export function useFollowing({ view, scramble, isDone, skip = false, anyHold = false, attempt = 0, hidden = false, wanted = true, mayStart, onStart, onFinish }: Props) {
   const following = useRef<Following>(null);
   const [status, setStatus] = useState<FollowStatus | null>(null);
   const events = {
@@ -39,7 +35,7 @@ export function useFollowing({ view, scramble, isDone, skip = false, anyHold = f
     started: useEffectEvent(onStart),
     finished: useEffectEvent(onFinish),
     show: useEffectEvent((state: CubeState, move: string | null) => {
-      if (hidden || onShow?.(state, move)) return;
+      if (hidden) return;
       if (move) view.current?.turn(move, LIVE_TURN, () => {});
       else view.current?.setState(state);
     }),
@@ -68,7 +64,7 @@ export function useFollowing({ view, scramble, isDone, skip = false, anyHold = f
 
   // Without a cube the page shows where the scramble leads.
   const isOff = !status || status.mode === 'off';
-  const showOwn = useEffectEvent(() => (onOff ? onOff() : view.current?.setState(scramble?.state ?? SOLVED)));
+  const showOwn = useEffectEvent(() => view.current?.setState(scramble?.state ?? SOLVED));
   const showReal = useEffectEvent(() => {
     const shown = following.current?.shown;
     if (shown) events.show(shown, null);

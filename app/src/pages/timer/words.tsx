@@ -46,7 +46,7 @@ export function words(phase: Phase, { follow, live, after, done, startOnTurn, in
   switch (follow.mode) {
     case 'making': return plain('Your cube isn’t solved, so CubeForge makes a scramble from here');
     case 'scramble':
-      return plain(follow.isRoute && !follow.tiles.includes('done') ? 'This scramble starts from how your cube is now. Turn the highlighted move' : 'Turn the highlighted move on your cube');
+      return plain(follow.isRoute && !follow.tiles.includes('done') ? 'This scramble starts from how your cube is now. Turn the outlined move' : 'Turn the outlined move on your cube');
     case 'ready':
       if (follow.skipped) return good(startOnTurn ? 'The case is on screen. Solve it on your cube' : <>The case is on screen. Hold {SPACE} to start</>);
       if (inspects) return plain(<>Scrambled. Hold {SPACE} to start inspecting</>);

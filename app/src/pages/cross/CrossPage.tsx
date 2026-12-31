@@ -6,7 +6,8 @@ import type { Scramble } from '../../scramble/ScrambleLine.ts';
 import { scrambleLine } from '../../state/scrambleLines.ts';
 import { CrossTrainer } from './CrossTrainer.tsx';
 import { DownloadFailed } from './DownloadFailed.tsx';
-import { isUsed, markUsed, useCrossPage } from './plan.ts';
+import { CrossWords } from './CrossWords.tsx';
+import { isUsed, keepPlan, markUsed, useCrossTab, withSolution } from './plan.ts';
 import { Planner } from './Planner.tsx';
 
 /** The Trainer goes on with the scramble from the Planner, unless its solution was already on screen. */
@@ -16,7 +17,7 @@ function skipUsed(): void {
 }
 
 export function CrossPage() {
-  const { tab, plan, change } = useCrossPage();
+  const { tab, change } = useCrossTab();
   const opened = useEffectEvent(() => {
     void openCross();
     // Ready before anyone asks for it.
@@ -26,19 +27,20 @@ export function CrossPage() {
   useEffect(() => opened(), []);
   const planOut = (scramble: Scramble) => {
     markUsed(scramble);
-    change({ tab: 'plan', plan: { for: scramble, hints: 0, shown: true, step: 0 } });
+    keepPlan(withSolution(scramble));
+    change('plan');
   };
   return (
     <main className="main">
-      <PageHeader page="cross" shortcuts>
+      <PageHeader page="cross" shortcuts words={<CrossWords />}>
         <Tabs value={tab} tabs={[['plan', 'Planner', 'Work out solutions'], ['train', 'Trainer', 'Time yourself']]}
           onChange={(next) => {
             if (next === tab) return;
             if (next === 'train') skipUsed();
-            change({ tab: next });
+            change(next);
           }} />
       </PageHeader>
-      {tab === 'plan' ? <Planner plan={plan} onChange={(next) => change({ plan: next })} /> : <CrossTrainer onPlan={planOut} />}
+      {tab === 'plan' ? <Planner /> : <CrossTrainer onPlan={planOut} />}
       <DownloadFailed />
     </main>
   );

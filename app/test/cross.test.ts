@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import { type Slot, SLOTS } from '../src/cases/cases.ts';
 import { findPosition } from '../src/cross/findPosition.ts';
 import { isGoalDone, undoesGoal } from '../src/cross/goal.ts';
-import { changeOptions, CROSS_TYPES, DIFFICULTIES, lengthsFor, makesOthers, PAIRS_IN, readOptions, USUAL_OPTIONS } from '../src/cross/options.ts';
+import { MOVES } from '../src/cross/difficulty.ts';
+import {
+  changeOptions, CROSS_TYPES, type CrossType, lengthsFor, makesOthers, movesInWords, numberLabel, optionsInWords, PAIRS_IN, readOptions, type Seen, toggleMoves, USUAL_OPTIONS,
+} from '../src/cross/options.ts';
 import { CrossSolver } from '../src/cross/solver.ts';
 import { TABLE_BYTES, TABLE_NAMES, type TableName } from '../src/cross/tableInfo.ts';
 import { buildCross, isIntact } from '../src/cross/tables.ts';
@@ -74,15 +77,16 @@ test('a scramble that ends with a solution backwards is recognised', () => {
   assert.ok(!wouldGive("R F D L B U R F D L B", [], 6));
 });
 
-for (const type of CROSS_TYPES) test(`${type}: every difficulty gives a right scramble, a shortest solution of the right length and the right pairs`, () => {
-  for (const difficulty of [...DIFFICULTIES, 'Random'] as const) for (let n = 0; n < 12; n++) {
+for (const type of CROSS_TYPES) test(`${type}: every number of moves gives a right scramble, a shortest solution of the right length and the right pairs`, () => {
+  const numbers = MOVES[type].map(({ number }) => number);
+  for (const picked of [...numbers.map((n) => [n]), []]) for (let n = 0; n < 8; n++) {
     const pairs = SLOTS.filter(() => fairPick(3) === 0).slice(0, PAIRS_IN[type]);
-    const base = { ...USUAL_OPTIONS, type, pairs };
-    const options = difficulty === 'Random' ? { ...base, scrambles: 'random' as const } : changeOptions(base, difficulty === 'Custom' ? { longest: 3 + n } : { difficulty });
-    const lengths = lengthsFor(options);
+    const lengths = lengthsFor({ type, moves: { ...USUAL_OPTIONS.moves, [type]: picked } })?.[0] ?? null;
     const { position, slots, solution } = findPosition(solver, { pairs, count: PAIRS_IN[type], lengths }, fairPick);
     assert.ok(pairs.every((s) => slots.includes(s)) && new Set(slots).size === PAIRS_IN[type]);
-    assert.ok(solution.length >= (lengths?.[0] ?? 1) && solution.length <= (lengths?.[1] ?? 14), `${difficulty} ${solution.length}`);
+    const [number = null] = picked;
+    const wanted = MOVES[type].find((m) => m.number === number);
+    if (wanted) assert.ok(solution.length >= wanted.from && solution.length <= wanted.to, `${picked} ${solution.length}`);
     const scramble = makeScramble({ set: 'cross', position, slots, shortest: solution.length }, fairPick, 0);
     assert.deepEqual(toPieces(applyMoves(SOLVED, scramble)), position);
     assert.ok(!hasCross(scramble, slots, sideColors('White', 'Green')), 'not solved yet');
@@ -91,27 +95,60 @@ for (const type of CROSS_TYPES) test(`${type}: every difficulty gives a right sc
   }
 });
 
-test('options: difficulty sets the longest solution, and a number by hand makes it Custom', () => {
+test('options: any numbers of moves together, and none or all of them mean any', () => {
   const x = USUAL_OPTIONS;
-  assert.deepEqual(lengthsFor(x), [7, 8]);
-  assert.equal(changeOptions(x, { difficulty: 'Hard' }).longest, 10);
-  assert.equal(changeOptions(x, { type: 'Cross' }).longest, 6);
-  assert.equal(changeOptions(changeOptions(x, { difficulty: 'Hard' }), { type: 'XX-Cross' }).longest, 12);
-  const mine = changeOptions(x, { longest: 9 });
-  assert.deepEqual([mine.difficulty, lengthsFor(mine)], ['Custom', [1, 9]]);
-  assert.equal(changeOptions(mine, { type: 'Cross' }).longest, 8, 'a cross never needs more');
-  assert.equal(changeOptions(x, { longest: 0 }).longest, 3);
-  assert.equal(lengthsFor(changeOptions(x, { scrambles: 'random' })), null);
+  const cross = changeOptions(x, { type: 'Cross' });
+  assert.deepEqual([lengthsFor(x), lengthsFor(cross)], [[[7, 7], [8, 8]], [[5, 5], [6, 6]]]);
+  const more = changeOptions(x, { moves: toggleMoves(x, 9) });
+  assert.deepEqual([more.moves['X-Cross'], lengthsFor(more)!.at(-1), more.moves.Cross], [[7, 8, 9], [9, 10], x.moves.Cross]);
+  const none = changeOptions(x, { moves: toggleMoves(changeOptions(x, { moves: toggleMoves(x, 7) }), 8) });
+  const all = [6, 9].reduce((o, n) => changeOptions(o, { moves: toggleMoves(o, n) }), x);
+  assert.deepEqual([lengthsFor(none), lengthsFor(all), makesOthers(none, all)], [null, null, false]);
   assert.deepEqual(changeOptions({ ...x, type: 'XX-Cross', pairs: ['FL', 'BR'] }, { type: 'X-Cross' }).pairs, ['FL']);
   assert.ok(!makesOthers(x, changeOptions(x, { competition: true })));
-  assert.ok(makesOthers(x, changeOptions(x, { pairs: [] })));
+  assert.ok(makesOthers(x, changeOptions(x, { pairs: [] })) && makesOthers(x, changeOptions(x, { see: 'Hard' })));
+  // What was picked for another type doesn't matter now.
+  assert.ok(!makesOthers(x, changeOptions(x, { moves: { ...x.moves, Cross: [4] } })));
+});
+
+test('the numbers of moves in words', () => {
+  const say = (type: CrossType, picked: number[], see: Seen = 'Any') => { const o = { ...USUAL_OPTIONS, type, see, moves: { ...USUAL_OPTIONS.moves, [type]: picked } }; return [movesInWords(o), optionsInWords(o)]; };
+  assert.deepEqual(say('X-Cross', [7, 8]), ['7 or 8 moves', 'X-Cross, 7 or 8']);
+  assert.deepEqual(say('Cross', []), [null, 'Cross']);
+  assert.deepEqual(say('Cross', [4, 5, 6, 7], 'Hard'), [null, 'Cross, hard']);
+  assert.deepEqual(say('Cross', [4, 5]), ['5 moves or fewer', 'Cross, 5 or fewer']);
+  assert.deepEqual(say('XX-Cross', [10, 11], 'Easy'), ['10 moves or more', 'XX-Cross, 10+, easy']);
+  assert.deepEqual(say('X-Cross', [6]), ['6 moves or fewer', 'X-Cross, 6 or fewer']);
+  assert.deepEqual(say('Cross', [4, 6, 7]), ['up to 4, 6 or 7 or more moves', 'Cross, up to 4, 6 or 7+']);
+  assert.deepEqual(MOVES['X-Cross'].map(({ number }) => numberLabel('X-Cross', number)), ['≤6', '7', '8', '9+']);
+});
+
+test('what was saved until 2.1 keeps its meaning', () => {
+  const old = (change: object) => readOptions({ type: 'X-Cross', pairs: ['BR'], difficulty: 'Medium', longest: 8, scrambles: 'guaranteed', competition: false, ...change });
+  assert.deepEqual(old({}), USUAL_OPTIONS);
+  assert.deepEqual(old({ difficulty: 'Easy', longest: 6 }).moves, { Cross: [4], 'X-Cross': [6], 'XX-Cross': [8] });
+  assert.deepEqual(old({ difficulty: 'Hard', longest: 10 }).moves, { Cross: [7], 'X-Cross': [9], 'XX-Cross': [11] });
+  assert.deepEqual(old({ difficulty: 'Custom', longest: 7 }).moves['X-Cross'], [6, 7]);
+  assert.deepEqual(old({ difficulty: 'Custom', longest: 3 }).moves, { Cross: [4], 'X-Cross': [6], 'XX-Cross': [8] }, 'the first number is the fewest there is');
+  assert.deepEqual(old({ type: 'Cross', difficulty: 'Custom', longest: 8 }).moves.Cross, [], 'that was every cross');
+  assert.deepEqual(old({ scrambles: 'random' }).moves, { Cross: [], 'X-Cross': [], 'XX-Cross': [] });
+  assert.deepEqual([old({ competition: true, type: 'XX-Cross', pairs: ['FL', 'BR'] })].map((o) => [o.competition, o.type, o.pairs, o.see])[0], [true, 'XX-Cross', ['FL', 'BR'], 'Any']);
+});
+
+test('what the first step 13 saved: its shortest buttons are part of the first one now', () => {
+  const old = (moves: object) => readOptions({ type: 'Cross', pairs: [], moves: { Cross: [], 'X-Cross': [], 'XX-Cross': [], ...moves }, see: 'Hard', competition: false });
+  for (const [saved, now] of [[[3], [4]], [[4], [4]], [[3, 4], [4]], [[3, 6], [4, 6]], [[5, 7], [5, 7]], [[3, 4, 5, 6, 7], [4, 5, 6, 7]], [[], []]]) assert.deepEqual(old({ Cross: saved }).moves.Cross, now);
+  for (const [saved, now] of [[[5], [6]], [[5, 6, 7], [6, 7]], [[7, 8], [7, 8]]]) assert.deepEqual(old({ 'X-Cross': saved }).moves['X-Cross'], now);
+  assert.deepEqual(old({ 'XX-Cross': [8, 9] }).moves['XX-Cross'], [8, 9]);
+  assert.equal(lengthsFor(old({ Cross: [3, 4, 5, 6, 7] })), null, 'all of them still mean any');
+  assert.equal(old({}).see, 'Hard');
 });
 
 test('damaged options become the usual ones', () => {
   assert.deepEqual(readOptions(undefined), USUAL_OPTIONS);
-  assert.deepEqual(readOptions({ type: 'Y', pairs: ['XX', 'FR', 'FR', 3], difficulty: 'Custom', longest: 99, competition: 'yes' }),
-    { ...USUAL_OPTIONS, pairs: ['FR'], difficulty: 'Custom', longest: 10 });
-  const mine = changeOptions(USUAL_OPTIONS, { type: 'XX-Cross', pairs: ['BL'], difficulty: 'Easy', competition: true });
+  assert.deepEqual(readOptions({ type: 'Y', pairs: ['XX', 'FR', 'FR', 3], difficulty: 'constructor', competition: 'yes', see: 'x' }), { ...USUAL_OPTIONS, pairs: ['FR'] });
+  assert.deepEqual(readOptions({ moves: { Cross: [99, 4, 'x', 4], 'X-Cross': 5 } }).moves, { ...USUAL_OPTIONS.moves, Cross: [4] });
+  const mine = changeOptions(USUAL_OPTIONS, { type: 'XX-Cross', pairs: ['BL'], moves: { Cross: [4], 'X-Cross': [], 'XX-Cross': [8, 11] }, see: 'Easy', competition: true });
   assert.deepEqual(readOptions(JSON.parse(JSON.stringify(mine))), mine);
 });
 

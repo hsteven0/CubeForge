@@ -1,8 +1,8 @@
 // Backup files with everything in them, compared record by record: in the app, on the website, and from one to the other both ways.
-// Usage: node tools/check-backup-file.ts <empty folder> <website folder> <app|web|browser|big-app|big-web> [chrome|msedge]
+// Usage: node tools/check-backup-file.ts <empty folder> <website folder> <app|web|big-app|big-web> [chrome|msedge]
 import assert from 'node:assert/strict'; import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'; import { join } from 'node:path'; import { chromium, reopen } from './chrome.ts'; import type { Page } from 'playwright-core';
 import { differs, type Everything, inApp, inBrowser, madeUpBackup } from './backup-data.ts'; import { startApp } from './desktop.ts'; import { serveSite } from './serve-site.ts'; import { longestFrame, openData, section, settled, watchFrames } from './use-data.ts'; import { openPage } from './use-own.ts'; import { waitFor } from './use-page.ts'; import { ready, solve } from './use-timer.ts';
-const [root, website, part, channel = 'chrome'] = process.argv.slice(2); rmSync(root, { recursive: true, force: true }); mkdirSync(root, { recursive: true });
+const [root, website, part, channel = 'chrome'] = process.argv.slice(2); if (!['app', 'web', 'big-app', 'big-web'].includes(part)) throw new Error(`There is no part ${part}.`); rmSync(root, { recursive: true, force: true }); mkdirSync(root, { recursive: true });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }); const box = (page: Page) => section(page, 'Backups'); const same = (a: Everything, b: Everything, what: string) => { assert.equal(differs(a, b), null, what); console.log(`ok    ${what}: ${Object.keys(a.records).length} records, ${Object.keys(a.recordings).length} recordings, the settings and the font`); };
 const big = part.startsWith('big'); const made = await madeUpBackup(big ? 20_000 : 900, big ? 20_000 : 120, 3, join(root, 'made up.cubeforge')); if (big) console.log(`      the file has ${(made.bytes.length / 1e6).toFixed(1)} MB`);
 /** Settings the app wrote again have all of today's in them. */

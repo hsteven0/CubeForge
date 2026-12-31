@@ -1,5 +1,6 @@
 // Chrome and Edge for the tools. A website that was never opened asks which method someone wants. This answers CFOP and goes to OLL, where everything
 // used to begin, so the older tools don't have to know about it. With ASK=1 the question stays.
+import './exit-code.ts';
 import { type Browser, type BrowserContext, chromium as real, type Page } from 'playwright-core';
 
 export async function answerCfop(page: Page): Promise<void> {

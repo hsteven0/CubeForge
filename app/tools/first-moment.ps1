@@ -30,7 +30,7 @@ public static class FirstMoment {
     sheet.Show(); System.Windows.Forms.Application.DoEvents(); Thread.Sleep(400); System.Windows.Forms.Application.DoEvents(); var dc = GetDC(IntPtr.Zero); var start = new ProcessStartInfo(exe) { UseShellExecute = false }; var app = Process.Start(start); var clock = Stopwatch.StartNew(); IntPtr h = IntPtr.Zero;
     while (h == IntPtr.Zero && clock.ElapsedMilliseconds < 15000) h = Find(app.Id);
     long shown = clock.ElapsedMilliseconds; var opening = new List<string>(); R r; GetWindowRect(h, out r); string last = "";
-    while (clock.ElapsedMilliseconds < shown + 3000) { string key = Spot(dc, r.L + 700, r.T + 22) + "," + Spot(dc, r.L + 48, r.T + 420) + "," + Spot(dc, r.L + 48, r.T + 560); if (key != last) opening.Add("[" + (clock.ElapsedMilliseconds - shown) + "," + key + "]"); last = key; }
+    while (clock.ElapsedMilliseconds < shown + 3000) { string key = Spot(dc, r.L + 700, r.T + 22) + "," + Spot(dc, r.L + 48, r.T + 480) + "," + Spot(dc, r.L + 48, r.T + 560); if (key != last) opening.Add("[" + (clock.ElapsedMilliseconds - shown) + "," + key + "]"); last = key; }
     var sizing = new List<string>();
     for (int round = 0; round < 3; round++) for (int i = 0; i <= 40; i++) { int w = 1120 + (i <= 20 ? i : 40 - i) * 38, t = 720 + (i <= 20 ? i : 40 - i) * 16; SetWindowPos(h, IntPtr.Zero, 0, 0, w, t, 0x16);
       for (int k = 0; k < 2; k++) { DwmFlush(); string s = "[" + Strip(w - 70, 10, 60, t - 30) + "," + Strip(20, t - 50, w - 40, 40) + "]"; sizing.Add(s); } }

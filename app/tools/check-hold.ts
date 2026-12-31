@@ -16,7 +16,7 @@ const watch = () => {
 async function open(settings: object = {}, reduced = false): Promise<Page> {
   const p = await (await b.newContext({ viewport: { width: 1100, height: 700 }, ...(reduced && { reducedMotion: 'reduce' as const }) })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => console.log(`FAIL  page: ${e}`)); p.on('console', (m) => { if (m.type() === 'warning' || m.type() === 'error') console.log(`FAIL  ${m.text().slice(0, 300)}`); });
   await p.addInitScript((d) => { if (!sessionStorage.getItem('pretend-desktop')) sessionStorage.setItem('pretend-desktop', JSON.stringify(d)); }, { records: Object.fromEntries((solveRecords() as [string, string, unknown][]).map(([k, id, value]) => [`${k} ${id}`, { kind: k, id, value }])), recordings: {}, settings, backup: '2999-01-01' }); await p.addInitScript(watch); await p.addInitScript({ content: await pretendScript() });
-  await p.goto(site.url); await p.locator('.case-row').first().waitFor(); await connect(p); await openPage(p, 'Solve'); await ready(p); await p.locator('.tile.now').waitFor(); return p;
+  await p.goto(site.url); await p.locator('.case-row').first().waitFor(); await connect(p); await openPage(p, 'Solve'); await ready(p); await p.locator('.tile.next').waitFor(); return p;
 }
 const hold = (p: Page, top: string, front: string) => p.evaluate(([t, f]) => (window as any).__pretend.hold(t, f), [top, front]);
 const line = async (p: Page) => ((await p.locator('.known-hold').count()) ? p.locator('.known-hold').innerText() : null);
@@ -53,7 +53,7 @@ const parts: Record<string, () => Promise<string[]>> = {
   async elsewhere() {
     const p = await open({ highlight: false }); const { did, step } = steps(p);
     await step('it glows with "Highlight pieces" off, because it isn’t a help for solving', async () => { await untilFound(p, await scrambleText(p)); assert.ok((await pulses(p, 1800)).length > 10); });
-    await step('nothing of it with the setting off, or in a Trainer', async () => { await button(p, 'View').click(); await p.getByRole('switch', { name: 'Any color on top' }).click(); await p.keyboard.press('Escape'); assert.equal(await line(p), null); await p.waitForTimeout(400); assert.equal((await pulses(p, 400)).length, 0); await button(p, 'View').click(); await p.getByRole('switch', { name: 'Any color on top' }).click(); await p.keyboard.press('Escape'); await waitFor('it again', async () => (await line(p)) === NEW); for (const name of ['OLL', 'F2L']) { await openPage(p, name); await p.getByRole('tab', { name: 'Trainer' }).click(); await ready(p); await p.locator('.tile.now').waitFor(); assert.equal(await line(p), null); } });
+    await step('nothing of it with the setting off, or in a Trainer', async () => { await button(p, 'View').click(); await p.getByRole('switch', { name: 'Any color on top' }).click(); await p.keyboard.press('Escape'); assert.equal(await line(p), null); await p.waitForTimeout(400); assert.equal((await pulses(p, 400)).length, 0); await button(p, 'View').click(); await p.getByRole('switch', { name: 'Any color on top' }).click(); await p.keyboard.press('Escape'); await waitFor('it again', async () => (await line(p)) === NEW); for (const name of ['OLL', 'F2L']) { await openPage(p, name); await p.getByRole('tab', { name: 'Trainer' }).click(); await ready(p); await p.locator('.tile.next').waitFor(); assert.equal(await line(p), null); } });
     return did;
   },
   async theme() {

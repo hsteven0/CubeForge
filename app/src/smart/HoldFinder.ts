@@ -30,8 +30,10 @@ export class HoldFinder {
   guide: ScrambleGuide;
   /** What was turned since the start, by the cube's own names, without what was undone. */
   private readonly turned: Step[] = [];
-  /** Every right position on the way here, and the ways that were left there. The first one is the start. */
-  private readonly path: { at: string; left: readonly Held[] }[] = [{ at: '', left: HOLDS }];
+  /** The same turns one by one, in their real order. */
+  private readonly order: Move[] = [];
+  /** Every right position on the way here, the ways that were left there, and after how many turns it was. The first one is the start. */
+  private readonly path: { at: string; left: readonly Held[]; turns: number }[] = [{ at: '', left: HOLDS, turns: 0 }];
 
   constructor(moves: readonly Move[], before: Held, sensor: () => Held | null = () => null) {
     this.moves = moves;
@@ -52,19 +54,23 @@ export class HoldFinder {
   /** One quarter turn, by the cube's own name for it. Returns whether another way is on screen now. */
   turn(own: Move): boolean {
     addStep(this.turned, stepOf(own));
+    this.order.push(own);
     const at = writeSteps(this.turned).join(' ');
     const known = this.path.findIndex((p) => p.at === at);
     // Back where it was before, so what was ruled out after that is possible again.
-    if (known >= 0) this.path.length = known + 1;
-    else {
+    if (known >= 0) {
+      this.path.length = known + 1;
+      this.order.length = this.path[known].turns;
+    } else {
       const left = this.left.filter((held) => !this.follow(held).status.back.length);
       // When it fits none of them, it was a wrong turn. Then they all stay.
-      if (left.length) this.path.push({ at, left });
+      if (left.length) this.path.push({ at, left, turns: this.order.length });
     }
     const next = this.pick();
     const isOther = !isSame(next, this.held);
     this.held = next;
     this.guide = this.follow(next);
+    this.guide.setOrder(this.order.map(holdFor(next.top, next.front).move));
     return isOther;
   }
 

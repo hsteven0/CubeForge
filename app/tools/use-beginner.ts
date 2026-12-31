@@ -58,7 +58,8 @@ export async function enter(p: Page, colors: readonly Color[], fill: (p: Page, c
       await p.waitForTimeout(70);
       const now = await p.locator('.big-side button').evaluateAll((l) => l.map((x) => ({ color: x.getAttribute('aria-label')!.split(': ')[1] ?? null, isNext: x.classList.contains('next') })));
       const at = now.findIndex((x) => x.isNext);
-      if (at >= 0) { await fill(p, colors[s.face * 9 + at]); continue; }
+      // On a busy PC the page needs longer than the wait above.
+      if (at >= 0) { await fill(p, colors[s.face * 9 + at]); await p.waitForFunction((k) => { const l = [...document.querySelectorAll('.big-side button')]; return !l.length || l.findIndex((x) => x.classList.contains('next')) !== k; }, at, { timeout: 3000 }).catch(() => {}); continue; }
       const isOther = now.some((x, k) => x.color && x.color !== colors[s.face * 9 + k].toLowerCase());
       if (!isOther || !(await button(p, 'It doesn’t match').count())) break;
       await button(p, 'It doesn’t match').click();

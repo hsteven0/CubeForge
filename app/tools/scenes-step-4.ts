@@ -1,4 +1,6 @@
 import type { Page } from 'playwright-core';
+import { TURN_TO } from '../src/cross/holding.ts';
+import type { SolutionList } from '../src/cross/list.ts';
 import { act, escape, type Scene } from './scenes.ts';
 import { SAMPLE } from './scenes-step-3.ts';
 import { inspect } from './use-cross.ts';
@@ -7,33 +9,27 @@ import { ready, scrambleText } from './use-timer.ts';
 
 // The mockup gets the scramble and solution of the app, so both show the same cube.
 
-/** What the app shows of its solution. The rest is filled in, because it isn't on screen in either of them. */
-async function solutionOf(app: Page): Promise<string[]> {
-  const tiles = await app.locator('.plan .tile, .stage-hint .tile').allInnerTexts();
-  if (tiles.length) return tiles;
-  // Which piece glows first depends on the whole solution, so it comes from the page's own memory.
-  const kept = await app.evaluate(() => {
+/** The list of the app, from the page's own memory, the way the mockup keeps it. */
+async function listOf(app: Page) {
+  const list = await app.evaluate(() => {
     const root = document.getElementById('root')!; const waiting = [(root as any)[Object.keys(root).find((k) => k.startsWith('__reactContainer'))!]];
     while (waiting.length) {
       const fiber = waiting.pop(); if (!fiber) continue;
-      for (let hook = fiber.memoizedState; hook && typeof hook === 'object' && 'next' in hook; hook = hook.next) { const kept = hook.memoizedState, found = kept?.cross?.solution ?? kept?.current?.cross?.solution ?? kept?.[0]?.cross?.solution; if (Array.isArray(found)) return found as string[]; }
+      for (let hook = fiber.memoizedState; hook && typeof hook === 'object' && 'next' in hook; hook = hook.next) { const kept = hook.memoizedState, found = kept?.current?.cross?.list ?? kept?.cross?.list; if (found?.solutions) return found; }
       waiting.push(fiber.sibling, fiber.child);
     }
     return null;
-  }).catch(() => null);
-  if (kept) return kept;
-  const hints = await app.locator('.hints').innerText({ timeout: 200 }).catch(() => '');
-  const [, length = '8', first = 'U', more = 'U'] = /in (\d+) moves(?:\s+Start with [^\n]+)?(?:\s+Your first move is (\S+))?(?:\s+Then ([^\n]+))?/.exec(hints) ?? [];
-  const known = [first, ...more.trim().split(' ')];
-  return Array.from({ length: Number(length) }, (_, i) => known[i] ?? 'U');
+  }) as SolutionList | null;
+  if (!list) throw new Error('No list of solutions on this page.');
+  return { all: list.solutions.map((s) => ({ m: s.moves.join(' '), k: s.front, v: s.rating, g: s.regrips, e: Number(s.endsHome), b: 0, s: s.start, x: s.also })), least: list.shortest, lev: list.level, ez: list.easiest };
 }
 export async function mockCross(p: Page, app: Page, trainer: boolean): Promise<void> {
-  const [scramble, solution] = [await scrambleText(app), await solutionOf(app)];
-  await p.evaluate(([scr, sol]) => {
-    const { S } = (window as any).__m;
-    Object.assign(S.x, { type: 'X-Cross', slots: ['BR'], res: ['BR'], diff: 'Medium', len: 8, scr, sol, ap: true, rev: false, step: 0, hint: 0 });
-    S.cross.seq = [{ s: scr.split(' '), scr, sol, res: ['BR'], y: 'X-Cross' }]; S.cross.ti = 0;
-  }, [scramble, solution] as const);
+  const [scramble, list] = [await scrambleText(app), await listOf(app)];
+  await p.evaluate(([scr, { all, least, lev, ez }, turns]) => {
+    const { S } = (window as any).__m; const [first] = all; const sol = [...(first.k ? [turns[first.k]] : []), ...first.m.split(' ')];
+    Object.assign(S.x, { type: 'X-Cross', slots: ['BR'], res: ['BR'], mv: { ...S.x.mv, 'X-Cross': [1, 2] }, see: 'Any', scr, sol, all, least, lev, ez, pick: 0, pre: [], own: [], back: false, here: false, tab: 'opt', hs: {}, won: 0, sk: 0, skd: 0, sku: 0, cpd: 0, ap: true, rev: false, step: 0, hint: 0 });
+    S.cross.seq = [{ s: scr.split(' '), scr, sol, res: ['BR'], all, least, y: 'X-Cross' }]; S.cross.ti = 0;
+  }, [scramble, list, TURN_TO] as const);
   await act(p, 'go', 'cross');
   if (trainer) await act(p, 'mode', 'train');
 }

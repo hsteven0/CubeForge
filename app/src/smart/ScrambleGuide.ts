@@ -19,6 +19,8 @@ export interface GuideStatus {
   /** For each move of the scramble. Two opposite sides can both be next. */
   /** The one to turn now, or half when one of its two turns is done. */
   tiles: readonly ('done' | 'now' | 'half' | '')[];
+  /** Which move was done last, or -1 before the first one. Two opposite sides can be done in either order. */
+  last: number;
   /** The turns that lead back, when something went wrong. */
   back: readonly Move[];
   finished: boolean;
@@ -33,6 +35,7 @@ export class ScrambleGuide {
   private at = 0;
   /** What was turned since the last finished step. */
   private loose: Step[] = [];
+  private last = -1;
 
   /** With `done` the scramble is on the cube already, and only a turn too many matters. */
   constructor(moves: readonly Move[], done = false) {
@@ -51,6 +54,23 @@ export class ScrambleGuide {
   }
 
   turn(move: Move): void {
+    const before = this.tiles;
+    this.add(move);
+    const { tiles } = this;
+    const finished = tiles.findIndex((t, i) => t === 'done' && before[i] !== 'done');
+    if (finished >= 0) this.last = finished;
+    // It was taken back, so the one before it counts again.
+    else if (tiles[this.last] !== 'done') this.last = tiles.lastIndexOf('done');
+  }
+
+  /** The same turns in the order they were really made, when they were given in another one. That only matters for which one was the last. */
+  setOrder(moves: readonly Move[]): void {
+    const real = new ScrambleGuide(this.moves);
+    for (const move of moves) real.turn(move);
+    if (this.tiles[real.last] === 'done') this.last = real.last;
+  }
+
+  private add(move: Move): void {
     addStep(this.loose, stepOf(move));
     const wanted: Step | undefined = this.steps[this.at];
     const [first, ...rest] = this.loose;
@@ -63,6 +83,12 @@ export class ScrambleGuide {
   get status(): GuideStatus {
     const wanted: Step | undefined = this.steps[this.at];
     const [first, ...rest] = this.loose;
+    return { tiles: this.tiles, last: this.last, back: this.wayBack(wanted, first, rest), finished: !wanted && !first };
+  }
+
+  private get tiles(): GuideStatus['tiles'] {
+    const wanted: Step | undefined = this.steps[this.at];
+    const [first] = this.loose;
     const onAxis = wanted && first?.axis === wanted.axis ? first : null;
     const turned = onAxis?.amounts ?? [0, 0];
     const tiles = this.moves.map((move, i) => {
@@ -74,7 +100,7 @@ export class ScrambleGuide {
     });
     // With two opposite sides left, only the first one lights up.
     const now = tiles.findIndex((t) => t === 'now' || t === 'half');
-    return { tiles: tiles.map((t, i) => (t === 'now' && i !== now ? '' : t)), back: this.wayBack(wanted, first, rest), finished: !wanted && !first };
+    return tiles.map((t, i) => (t === 'now' && i !== now ? '' : t));
   }
 
   private wayBack(wanted: Step | undefined, first: Step | undefined, rest: Step[]): Move[] {

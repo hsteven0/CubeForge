@@ -13,6 +13,7 @@ import { CubeClock, SolveClock } from '../src/smart/clock.ts';
 import { type Finish, Following, type Target } from '../src/smart/Following.ts';
 import { crossGoal, GOALS } from '../src/smart/goals.ts';
 import { holdFor } from '../src/smart/hold.ts';
+import { HoldFinder } from '../src/smart/HoldFinder.ts';
 import { LinkProblem } from '../src/smart/link.ts';
 import { pack, type Recording, unpack } from '../src/smart/recording.ts';
 import { countMoves, ScrambleGuide } from '../src/smart/ScrambleGuide.ts';
@@ -165,6 +166,22 @@ test('the two clocks: late packets don\'t shift the time', () => {
   const random = seededRandom(4);
   for (let i = 0; i < 40; i++) clock.add(1000 + i * 150, 91_000 + i * 150 + (i % 5 ? 12 + random() * 400 : 12));
   assert.equal(clock.toLocal(5000), 95_012);
+});
+
+test('which move was done last: the one before the next, also with opposite sides, and after taking one back', () => {
+  const lastOf = (text: string, turned: string) => { const g = new ScrambleGuide(parseAlgorithm(text)); turned.split(' ').filter(Boolean).forEach((m) => g.turn(m)); return g.status.last; };
+  const text = "R2 U D' F B2 L";
+  for (const [turned, last] of [['', -1], ['R', -1], ["R R", 0], ["R' R' U", 1], ["R R D'", 2], ["R R D' U", 1], ["R R U D'", 2], ["R R U D' B", 2], ["R R U D' B B", 4], ["R R U D' B B F", 3], ["R R U U'", 0], ["R R U R", 1], ["R R U R R'", 1]] as const) {
+    assert.equal(lastOf(text, turned), last, turned);
+    // The same while the hold is still being found, also in other holds.
+    for (const [top, front] of WAYS) {
+      const finder = new HoldFinder(parseAlgorithm(text), { top: 'White', front: 'Green' });
+      const hold = holdFor(top, front);
+      for (const m of turned.split(' ').filter(Boolean)) finder.turn(FACE_TURNS.find((t) => hold.move(t) === m)!);
+      // Several holds can fit, and they are the same moves for all of them.
+      if (!finder.guide.status.back.length) assert.equal(finder.guide.status.last, last, `${top} ${front}: ${turned}`);
+    }
+  }
 });
 
 test('following a scramble: half turns either way, opposite sides in either order, wrong turns and the way back', () => {

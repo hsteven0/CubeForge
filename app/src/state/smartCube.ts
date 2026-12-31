@@ -4,9 +4,12 @@ import { useSyncExternalStore } from 'react';
 import type { Held } from '../smart/HoldFinder.ts';
 import type { CubeLink } from '../smart/link.ts';
 import { type CubeStatus, SmartCube } from '../smart/SmartCube.ts';
+import { Trail } from '../smart/Trail.ts';
 import { getApp, setCubeCorrection, subscribe } from './appStore.ts';
 
 export let smartCube: SmartCube;
+/** What was turned on it, also while another page was open. */
+export let trail: Trail;
 /** Opens the Bluetooth page of Windows. */
 export let openBluetoothSettings: () => void = () => {};
 /** Whether this version of CubeForge can connect at all. */
@@ -15,6 +18,7 @@ export const ONLY_WINDOWS = 'This only works in the Windows app for now.';
 
 export function startSmartCube(link: CubeLink | null): void {
   smartCube = new SmartCube(link, { load: (address) => getApp().cubeCorrections.get(address) ?? null, save: setCubeCorrection });
+  trail = new Trail(smartCube);
   canConnect = link !== null;
   openBluetoothSettings = () => void link?.openSettings().catch(() => {});
   subscribe(asChosen);

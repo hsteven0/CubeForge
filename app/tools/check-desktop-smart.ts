@@ -70,7 +70,7 @@ app = await startApp(one, exe); app.page.setDefaultTimeout(6000);
 await waitFor('tidied up', async () => read('SELECT id FROM recordings').length === 1);
 await openPage(app.page, 'Solve'); await ready(app.page); await injectPretend(app.page); await pretend(app.page, (p) => p.link.turn("R U2 F'")); await connect(app.page);
 assert.equal(await app.page.locator('.choice').first().locator('[aria-pressed=true]').innerText(), 'With Space');
-await openPage(app.page, 'Solve'); await ready(app.page); await waitFor('from solved', async () => (await said(app.page)) === 'Turn the highlighted move on your cube');
+await openPage(app.page, 'Solve'); await ready(app.page); await waitFor('from solved', async () => (await said(app.page)) === 'Turn the outlined move on your cube');
 console.log('ok    the choices and a reset cube are remembered, and recordings of deleted solves are removed at the next start');
 await app.close();
 const after = read<Row>('SELECT * FROM records');

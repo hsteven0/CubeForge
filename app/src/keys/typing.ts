@@ -1,7 +1,7 @@
 // What happens to a cube that is turned with the keyboard. Unlike a smart cube it can also be rotated.
 
 import { applyMove, type CubeState, SOLVED, turnBack } from '../cube/cube.ts';
-import { inverse, type Move } from '../cube/notation.ts';
+import { inverse, join, type Move } from '../cube/notation.ts';
 
 export const isRotation = (move: Move) => 'xyz'.includes(move[0]);
 
@@ -17,6 +17,11 @@ export class TypedCube {
   turn(move: Move): void {
     this.moves.push(move);
     this.state = applyMove(this.state, move);
+  }
+
+  /** Every turn, with the ones of the same layer in a row as one. */
+  get turns(): Move[] {
+    return this.moves.reduce<Move[]>((all, move) => join(all, [move]), []);
   }
 
   /** Takes the last turn back, and returns how. */

@@ -57,7 +57,7 @@ if (part === 'old') {
   const one = copyOf(step5a, 'one');
   const at = (name: string, ...rest: string[]) => join(one, 'backups', name, ...rest);
   // A backup that the step 1 app really made, one of step 5A, and some that can't be used.
-  cpSync(join(step1, 'backups', '2026-12-24'), at('2026-12-20'), { recursive: true });
+  cpSync(join(step1, 'backups', readdirSync(join(step1, 'backups')).sort()[0]), at('2026-12-20'), { recursive: true });
   for (const name of ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']) cpSync(at('2026-12-25'), at(name), { recursive: true });
   const bytes = readFileSync(at('2026-12-10', 'cubeforge.db')); writeFileSync(at('2026-12-10', 'cubeforge.db'), bytes.subarray(0, 5000));
   writeFileSync(at('2026-12-11', 'settings.json'), '{ "top": ');

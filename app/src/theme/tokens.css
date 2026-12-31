@@ -127,6 +127,28 @@
   /* Over the app, behind a card that is only shown once */
   --shade: rgba(0, 0, 0, 0.6);
 
+  /* The Cross page: an open hint and its glow, the pill next to the cube, marks on a solution, and two hands */
+  --hint-open: color-mix(in srgb, var(--accent) 5%, var(--panel));
+  --hint-glow: 0 0 13px color-mix(in srgb, var(--accent) 26%, transparent);
+  --hint-flash-from: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  --hint-flash: 0 0 26px 3px color-mix(in srgb, var(--accent) 55%, transparent);
+  --pill: color-mix(in srgb, var(--raised) 82%, transparent);
+  --pill-edge: inset 0 0 0 1px #ffffff17;
+  --pill-dot-glow: 0 0 8px var(--accent-text);
+  --pill-button: #ffffff14;
+  --pill-close-hover: #ffffff1c;
+  --badge: color-mix(in srgb, var(--accent) 24%, var(--raised));
+  --badge-quiet: #303030;
+  --ease-on: var(--accent-text);
+  --ease-off: #474747;
+  --small-square-edge: inset 0 0 0 1px #0003;
+  --hands-cube: #1a1a1a;
+  --hands-cube-top: #303030;
+  --hands-line: #6a6a6a;
+  --skin: #c9a58c;
+  --skin-line: #6f523f;
+  --nail: #ecd5c5;
+
   /* The breakdown of a solve */
   --bar-lit: #666666;
   --on-bar-lit: #e6e6e6;
@@ -492,12 +514,29 @@
   --glass-low: #606c80;
   --turn-arrow: #ffffff;
   --step-yellow: #b98f00;
-  --steps-line: #cbd0d7;
+  --steps-line: #878e99;
   --method-later: #aab0b9;
   --square-empty: #a6adb7;
   --film-key: #ffffff;
   --on-film-key: #111111;
   --film-key-edge: #b9bdc4;
+
+  /* The Cross page */
+  --hint-glow: 0 0 0 0 transparent;
+  --pill-edge: inset 0 0 0 1px #ffffff, 0 4px 16px #0002;
+  --pill-dot-glow: none;
+  --pill-button: #0000000d;
+  --pill-close-hover: #ffffff1c;
+  --badge-quiet: #eef0f2;
+  --ease-on: var(--on-known);
+  --ease-off: #b4bac3;
+  --hands-cube: #f3f4f6;
+  --hands-cube-top: #eef0f2;
+  --hands-line: #878d96;
+  --small-square-edge: inset 0 0 0 1px #0003;
+  --skin: #c9a58c;
+  --skin-line: #6f523f;
+  --nail: #ecd5c5;
 
   /* The breakdown of a solve */
   --bar-lit: #b4bac3;

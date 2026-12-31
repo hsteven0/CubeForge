@@ -54,7 +54,7 @@ while (Date.now() < start + Number(minutes) * 60_000) {
     for (const name of ['OLL', 'Cross', 'GAN i4', 'Solve']) { await openPage(page, name); await page.waitForTimeout(400); }
     await pretend(page, (p) => { p.link.drop(); }); await waitFor('it again', async () => { await pretend(page, (p) => p.link.advertise()); return (await page.locator('.tag').innerText()) === 'Live cube'; });
   }
-  await waitFor('a scramble', async () => (await page.locator('.scramble .tile.now, .scramble .tile.ok').count()) > 0);
+  await waitFor('a scramble', async () => (await page.locator('.scramble .tile.next, .scramble .tile.ok').count()) > 0);
   const moves = (await scrambleText(page)).split(' ');
   const quarters = (all: string[]) => all.flatMap((m) => (m.endsWith('2') ? [m[0], m[0]] : [m]));
   for (const m of quarters(moves)) { await turn(page, m); await page.waitForTimeout(110); }

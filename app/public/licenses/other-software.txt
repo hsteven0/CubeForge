@@ -1,5 +1,5 @@
 CubeForge is made with the software below. Thank you to everyone who wrote it.
-The source code of each part is on crates.io or npmjs.com, under its name. None of these were changed.
+The source code of each part is on crates.io or npmjs.com, under its name. None of the ones in this list were changed.
 
 @tauri-apps/api 2.13.0 (Apache-2.0 OR MIT)
 aes-js 3.1.2 (MIT)
@@ -7065,6 +7065,32 @@ PackageDownloadLocation: git://github.com/tauri-apps/wry
 PackageDownloadLocation: git+https://github.com/tauri-apps/wry.git
 PackageDownloadLocation: git+ssh://github.com/tauri-apps/wry.git
 Creator: Person: Daniel Thompson-Yvetot
+
+
+----------------------------------------------------------------------------------------------------
+For algSpeed by trangium, which rates the solutions on the Cross page. It was translated to TypeScript and changed: src/cross/algSpeed.ts
+
+MIT License
+
+Copyright (c) 2021 trangium
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 
 ----------------------------------------------------------------------------------------------------

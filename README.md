@@ -196,6 +196,7 @@ CubeForge is released under the [MIT License](LICENSE).
 
 * The two-phase algorithm is by [Herbert Kociemba](https://kociemba.org/cube.htm). The code here is my own.
 * Reading GAN cubes is adapted from [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth) and [smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth) (both MIT).
+* The rating of the Cross solutions is adapted from [algSpeed](https://github.com/trangium/trangium.github.io) by trangium (MIT).
 * The font is [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License).
 * The ideas for some of the celebrations after a new best time come from public pens on CodePen. Their names are in [`pieces.ts`](app/src/celebrations/pieces.ts), and the code is my own.
 * The installer is made with [NSIS](https://nsis.sourceforge.io) (zlib/libpng license) and a changed copy of [Tauri](https://tauri.app)'s installer script (MIT or Apache-2.0).

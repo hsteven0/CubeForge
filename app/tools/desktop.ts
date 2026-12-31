@@ -1,4 +1,5 @@
 // Starts the real desktop app with its own data folder and connects to its window.
+import './exit-code.ts';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

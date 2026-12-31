@@ -1,7 +1,6 @@
 // Which pieces glow on a page. For a replay that's in Replay.ts.
 
 import type { Slot } from '../cases/cases.ts';
-import { type Color, sideColors } from '../cube/colors.ts';
 import { applyMove, type CubeState, holdStraight, PIECE_PLACES, SOLVED, turnBack } from '../cube/cube.ts';
 import type { Face } from '../cube/geometry.ts';
 import type { Move } from '../cube/notation.ts';
@@ -52,12 +51,4 @@ export function crossGlow(start: CubeState, solution: readonly Move[], pairs: re
       };
     },
   };
-}
-
-/** The hint about where to start. A single edge has a name of its own. */
-export function startText(pieces: readonly PieceName[], top: Color, front: Color): string {
-  if (pieces.length !== 1) return 'Start with the glowing pieces';
-  const colors = sideColors(top, front);
-  const other = [...pieces[0]].find((side) => side !== 'D') as Face;
-  return `Start with the ${colors.D.toLowerCase()} and ${colors[other].toLowerCase()} edge, it's glowing`;
 }

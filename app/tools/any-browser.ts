@@ -1,4 +1,5 @@
 // The same few actions in Chrome, Edge and the installed Firefox. Each has a new, empty profile that is deleted afterwards.
+import './exit-code.ts';
 import { spawn } from 'node:child_process'; import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { chromium } from 'playwright-core';
 export interface Tab { goto(url: string): Promise<void>; /** Runs in the page. It can wait for something. */ js<T = unknown>(code: string): Promise<T>; down(key: string): Promise<void>; up(key: string): Promise<void>; picture(path: string): Promise<void>; /** Presses at the first point, moves along the others and lets go. With `finger` it's a touch, only in Chrome. */ drag(points: readonly (readonly [x: number, y: number])[], finger?: boolean): Promise<void>; close(): Promise<void>; problems: string[] }
 export interface AnyBrowser { name: string; tab(): Promise<Tab>; close(): Promise<void> }

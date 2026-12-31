@@ -82,7 +82,7 @@ export async function useLiveBreakdown(page: Page): Promise<string[]> {
   });
   await step('Back to solving goes on with how the cube really is', async () => {
     await button(page, 'Back to solving').click(); assert.equal(await page.locator('.replay').count(), 0); assert.match(await side(page), /Replay solve/, 'still on Last solve');
-    await waitFor('the way back', async () => /Wrong turn|highlighted move/.test(await said(page))); await turn(page, "D' L' U R U' R'"); await waitFor('the scramble again', async () => (await said(page)) === 'Turn the highlighted move on your cube');
+    await waitFor('the way back', async () => /Wrong turn|outlined move/.test(await said(page))); await turn(page, "D' L' U R U' R'"); await waitFor('the scramble again', async () => (await said(page)) === 'Turn the outlined move on your cube');
     const goal = await scrambleText(page); await followScramble(page); assert.equal(await scrambleText(page), goal);
   });
   await step('a lost connection during a solve: only what is certain, and no replay', async () => {

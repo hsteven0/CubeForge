@@ -5,7 +5,7 @@ import { allSpots, builtIn } from '../src/cases/cases.ts';
 import { FACES } from '../src/cube/geometry.ts';
 import { parseAlgorithm, wayBack } from '../src/cube/notation.ts';
 import { plainStep } from '../src/scramble/plainTurns.ts';
-import { NOT_PLAYING, type PausingTurner, Player, type PlayerStatus } from '../src/playback/Player.ts';
+import { nextTile, NOT_PLAYING, type PausingTurner, Player, type PlayerStatus } from '../src/playback/Player.ts';
 
 /** Turns end only when the test says so. */
 class SlowCube implements PausingTurner {
@@ -77,10 +77,10 @@ test('pausing stops in the middle of a turn, and playing goes on from there to t
   assert.equal(now().step, 3);
   player.togglePlay();
   const fill = { tile: 3, from: 0, to: 100 };
-  assert.deepEqual(now(), { ...NOT_PLAYING, step: 3, length: 11, held: true, fill });
+  assert.deepEqual(now(), { ...NOT_PLAYING, step: 3, length: 11, held: true, runs: true, fill });
   assert.equal(cube.turning, "R2'");
   player.togglePlay();
-  assert.deepEqual(now(), { ...NOT_PLAYING, step: 3, length: 11, playing: true, fill });
+  assert.deepEqual(now(), { ...NOT_PLAYING, step: 3, length: 11, playing: true, runs: true, fill });
   assert.equal(cube.held, false);
   settle();
   assert.deepEqual(now(), { ...NOT_PLAYING, step: 11, length: 11 });
@@ -252,4 +252,42 @@ test('a real cube leaves the algorithm: what to undo, and playing goes on from t
   player.stepBy(-1); cube.finish(); assert.deepEqual([now().step, now().back], [1, []]);
   assert.equal(cube.state, applyMoves(startOf(parseAlgorithm("R U2 F'")), ['R']));
   player.follow('U'); player.follow('U'); player.follow("F'"); assert.equal(now().followed, true); assert.equal(now().step, 3);
+});
+
+test('the ring: on the next move, on the one that turns until it is done, and nowhere while it plays or after a wrong turn', () => {
+  const { player, cube, now, settle } = setup();
+  const n = MOVES.length;
+  assert.equal(nextTile(now()), 1, 'from the start');
+  player.stepBy(1);
+  assert.equal(nextTile(now()), 1, 'it stays while the move turns');
+  cube.finish();
+  assert.equal(nextTile(now()), 2);
+  player.stepBy(-1);
+  assert.equal(nextTile(now()), 1, 'also when it is taken back');
+  settle();
+  player.clickMove(4);
+  assert.equal(nextTile(now()), null, 'several moves on their way');
+  settle();
+  assert.equal(nextTile(now()), 5);
+  player.togglePlay();
+  while (now().playing) { assert.equal(nextTile(now()), null, 'Play'); cube.finish(); }
+  assert.deepEqual([now().step, nextTile(now())], [n, null], 'nothing is left');
+  player.stepBy(-1);
+  settle();
+  player.togglePlay();
+  assert.equal(nextTile(now()), null, 'Play with only one move left');
+  settle();
+  player.rewind();
+  player.togglePlay();
+  player.togglePlay();
+  assert.ok(now().held);
+  assert.equal(nextTile(now()), 1, 'paused in the middle of it');
+  player.rewind();
+  player.type('R');
+  settle();
+  player.type('D');
+  assert.equal(nextTile(now()), null, 'a wrong turn');
+  player.untype();
+  settle();
+  assert.equal(nextTile(now()), 2);
 });

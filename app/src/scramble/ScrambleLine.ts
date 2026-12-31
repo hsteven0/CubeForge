@@ -1,4 +1,5 @@
 import type { Slot, Spot } from '../cases/cases.ts';
+import type { SolutionList } from '../cross/list.ts';
 import type { CrossType } from '../cross/options.ts';
 import { applyMoves, type CubeState, SOLVED } from '../cube/cube.ts';
 import type { Move } from '../cube/notation.ts';
@@ -12,8 +13,8 @@ export interface Scramble {
   spot: Spot | null;
   /** What it was made for. */
   wanted: Wanted;
-  /** What to solve and a shortest way to do it, on the Cross page. */
-  cross?: { type: CrossType; pairs: readonly Slot[]; solution: readonly Move[] };
+  /** What to solve and the nicest ways to do it, on the Cross page. */
+  cross?: { type: CrossType; pairs: readonly Slot[]; list: SolutionList };
 }
 
 /** Makes one scramble for whatever is being practiced right now. */
@@ -24,6 +25,8 @@ export interface LineStatus {
   current: Scramble | null;
   hasPrevious: boolean;
   problem: string | null;
+  /** Someone asked for another one, which is still being made. */
+  isComing: boolean;
 }
 
 /** The scrambles of one page: the ones before, the one on screen, and the next one, made ahead of time. */
@@ -39,7 +42,7 @@ export class ScrambleLine {
   private round = 0;
   private problem: string | null = null;
   private readonly listeners = new Set<() => void>();
-  status: LineStatus = { current: null, hasPrevious: false, problem: null };
+  status: LineStatus = { current: null, hasPrevious: false, problem: null, isComing: false };
 
   constructor(make: Maker) {
     this.make = make;
@@ -68,7 +71,9 @@ export class ScrambleLine {
 
   /** The one on screen is being solved, so it stays, even when someone asked for the next one just before. */
   stay(): void {
-    if (this.at >= 0) this.wantsNext = false;
+    if (this.at < 0 || !this.wantsNext) return;
+    this.wantsNext = false;
+    this.changed();
   }
 
   /** A new one, also after going back to an older one. */
@@ -158,7 +163,7 @@ export class ScrambleLine {
   }
 
   private changed(): void {
-    this.status = { current: this.past[this.at] ?? null, hasPrevious: this.at > 0 && this.past.length > 0, problem: this.problem };
+    this.status = { current: this.past[this.at] ?? null, hasPrevious: this.at > 0 && this.past.length > 0, problem: this.problem, isComing: this.wantsNext && this.problem === null };
     this.listeners.forEach((l) => l());
   }
 }

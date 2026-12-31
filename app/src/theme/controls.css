@@ -335,6 +335,11 @@ button.tile:hover {
   color: var(--on-accent);
 }
 
+/* What's next, or is turning right now. The ring lies outside, so nothing moves because of it. */
+.tile.next {
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
 .tile.goal,
 button.tile.goal:hover {
   background: var(--tile-goal);

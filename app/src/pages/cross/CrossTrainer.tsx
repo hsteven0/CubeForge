@@ -3,7 +3,7 @@ import { plural } from '../../algorithms/words.ts';
 import { SLOT_NAMES } from '../../cases/cases.ts';
 import { Toggle } from '../../components/controls.tsx';
 import { isPopupOpen } from '../../components/Popup.tsx';
-import { changeOptions, PAIRS_IN } from '../../cross/options.ts';
+import { changeOptions, optionsInWords, PAIRS_IN } from '../../cross/options.ts';
 import { sideColors } from '../../cube/colors.ts';
 import type { Scramble } from '../../scramble/ScrambleLine.ts';
 import { useOnScreen } from '../../keys/keyboard.ts';
@@ -15,6 +15,7 @@ import { scrambleLine, setCross } from '../../state/scrambleLines.ts';
 import { TimerPage } from '../timer/TimerPage.tsx';
 import { OptionsForm } from './OptionsForm.tsx';
 import { markUsed } from './plan.ts';
+import { tilesOf } from './Planning.ts';
 import { tablesText, useTables } from './tablesText.ts';
 
 /** Inspect, solve the cross, and stop. */
@@ -27,7 +28,6 @@ export function CrossTrainer({ onPlan }: { onPlan: (scramble: Scramble) => void 
   const [choosing, setChoosing] = useState(false);
   const [solutionFor, setSolutionFor] = useState<Scramble | null>(null);
   const { type, competition } = options;
-  const name = `${type}, ${options.scrambles === 'random' ? 'random' : options.difficulty.toLowerCase()}`;
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Escape' && choosing && !isPopupOpen()) setChoosing(false);
@@ -41,7 +41,8 @@ export function CrossTrainer({ onPlan }: { onPlan: (scramble: Scramble) => void 
   const last = useApp(({ history }) => solvesIn(history, currentSession(history, CROSS_PAGES[type], onScreen ? 'keyboard' : 'cube')).at(-1));
 
   const corner = (scramble: Scramble, done: boolean) => {
-    const { pairs, solution } = scramble.cross!;
+    const { pairs, list } = scramble.cross!;
+    const [nicest] = list.solutions;
     if (!done) {
       return (
         <div className="stage-goal">
@@ -54,9 +55,9 @@ export function CrossTrainer({ onPlan }: { onPlan: (scramble: Scramble) => void 
     return (
       <div className="stage-hint">
         <div>
-          <b>{scramble.cross!.type} in {plural(solution.length, 'move')}</b>
+          <b>{scramble.cross!.type} in {plural(nicest.moves.length, 'move')}</b>
           {last?.moves && <div className="yours">Yours took {last.moves}</div>}
-          <div className="tiles small solution">{solution.map((m, i) => <span key={i} className="tile">{m}</span>)}</div>
+          <div className="tiles small solution">{tilesOf(nicest).map((m, i) => <span key={i} className="tile">{m}</span>)}</div>
           <button className="button small" onClick={() => onPlan(scramble)}>Step through it</button>
         </div>
       </div>
@@ -73,7 +74,7 @@ export function CrossTrainer({ onPlan }: { onPlan: (scramble: Scramble) => void 
       inspection={{ competition, corner, onStart: () => setChoosing(false) }}
       sideTop={(
         <div className={choosing ? 'cross-side choosing' : 'cross-side'}>
-          <button className="button practicing" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><span>{name}</span><span>{choosing ? 'Done' : 'Change'}</span></button>
+          <button className="button practicing" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><span>{optionsInWords(options)}</span><span>{choosing ? 'Done' : 'Change'}</span></button>
           {!choosing && (
             <Toggle label="Competition inspection" note={competition ? '+2 after 15 seconds, DNF after 17.' : 'No limit. Turns red after 15 seconds.'} on={competition}
               onChange={(on) => setCross(changeOptions(options, { competition: on }))} />

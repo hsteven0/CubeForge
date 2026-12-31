@@ -5,13 +5,14 @@ import { mix, type Pick, randomPosition, SOLVED_PIECES } from '../scramble/makeS
 import { goalCorners, goalEdges, isGoalDone } from './goal.ts';
 import type { CrossSolver } from './solver.ts';
 
+export type Lengths = readonly [shortest: number, longest: number];
 export interface WantedCross {
   /** The pairs that were picked. */
   pairs: readonly Slot[];
   /** How many pairs to solve. The ones that weren't picked are random. */
   count: number;
-  /** Shortest and longest length of a shortest solution, or null for any. */
-  lengths: readonly [shortest: number, longest: number] | null;
+  /** How many moves a shortest solution may take, or null for any number. */
+  lengths: Lengths | null;
 }
 export interface FoundCross { position: Pieces; slots: Slot[]; solution: Move[] }
 

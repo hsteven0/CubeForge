@@ -1,10 +1,11 @@
 // Makes many cross scrambles like the app does and checks them on the separate sticker cube, by color.
-// Usage: node tools/check-cross.ts <Cross|X-Cross|XX-Cross> <how many per difficulty> <ms to look for shorter scrambles> [how many to prove shortest]
+// Usage: node tools/check-cross.ts <Cross|X-Cross|XX-Cross> <how many for each number of moves> <ms to look for shorter scrambles> [how many to prove shortest]
 import { readFileSync } from 'node:fs';
 import { type Slot, SLOTS } from '../src/cases/cases.ts';
 import { findPosition } from '../src/cross/findPosition.ts';
 import { goalCorners, goalEdges, isGoalDone } from '../src/cross/goal.ts';
-import { changeOptions, type CrossType, lengthsFor, PAIRS_IN, USUAL_OPTIONS } from '../src/cross/options.ts';
+import { MOVES } from '../src/cross/difficulty.ts';
+import { type CrossType, lengthsFor, PAIRS_IN, USUAL_OPTIONS } from '../src/cross/options.ts';
 import { CrossSolver } from '../src/cross/solver.ts';
 import { COLORS, isSideOf, sideColors } from '../src/cube/colors.ts';
 import type { Move } from '../src/cube/notation.ts';
@@ -61,20 +62,20 @@ function nothingUpTo(moves: number, position: Pieces, slots: readonly Slot[]): b
 
 let failed = 0;
 const problem = (what: string) => { if (failed++ < 5) console.log(`WRONG ${what}`); };
-const kinds = ['Easy', 'Medium', 'Hard', 'Random', 'Custom 3', 'Custom 4', 'Custom 5', 'Custom 6'] as const;
+const numbers = MOVES[type].map(({ number }) => `${number}`);
+/** Every number of moves alone, and any at all. */
+const kinds = [...numbers, 'Any'];
 let proven = 0;
 for (const kind of kinds) {
   if (process.env.ONLY && !kind.startsWith(process.env.ONLY)) continue;
-  const total = kind.startsWith('Custom') ? Math.ceil(count / 10) : count;
+  const total = count;
   const [finds, all]: [number[], number[]] = [[], []];
   const lengths: Record<number, number> = {};
   const pairsSeen = new Set<string>();
   let turns = 0;
   for (let i = 0; i < total; i++) {
     const picked = SLOTS.filter((_, k) => (i >> k) & 1).slice(0, PAIRS_IN[type]);
-    const base = { ...USUAL_OPTIONS, type, pairs: picked };
-    const options = kind === 'Random' ? { ...base, scrambles: 'random' as const } : changeOptions(base, kind.startsWith('Custom') ? { longest: Number(kind.at(-1)) } : { difficulty: kind as 'Easy' });
-    const range = lengthsFor(options);
+    const range = lengthsFor({ type, moves: { ...USUAL_OPTIONS.moves, [type]: kind === 'Any' ? [] : [Number(kind)] } })?.[0] ?? null;
     const start = performance.now();
     const { position, slots, solution } = findPosition(solver, { pairs: picked, count: PAIRS_IN[type], lengths: range }, fairPick);
     finds.push(performance.now() - start);
@@ -90,7 +91,7 @@ for (const kind of kinds) {
     // Taking back as many turns as the solution has must never solve it, in whatever way.
     for (let back = 1; back <= solution.length; back++) if (hasCross(scramble.slice(0, -back), slots, colors)) problem(`gives the answer away: ${text}`);
     if (scramble.some((m: Move, k) => !FACE_TURNS.includes(m) || m[0] === scramble[k + 1]?.[0])) problem(`turns: ${text}`);
-    if (proven < proofs * (kinds.indexOf(kind) + 1) / 4 && kinds.indexOf(kind) < 4) { proven++; if (!nothingUpTo(solution.length - 1, position, slots)) problem(`not the shortest: ${text}`); }
+    if (proven < proofs * (kinds.indexOf(kind) + 1) / kinds.length) { proven++; if (!nothingUpTo(solution.length - 1, position, slots)) problem(`not the shortest: ${text}`); }
     lengths[solution.length] = (lengths[solution.length] ?? 0) + 1; pairsSeen.add([...slots].sort().join()); turns += scramble.length;
   }
   const sorted = (l: number[]) => l.toSorted((a, b) => a - b);

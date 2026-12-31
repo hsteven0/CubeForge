@@ -134,9 +134,9 @@ export async function useKeyboardEverywhere(page: Page): Promise<string[]> {
     const moves = await scramble(page); const goal = await page.locator('.cross-options [aria-pressed=true]').first().innerText(); assert.ok(goal);
     const typed = typedSolution(applyMoves(SOLVED, moves), inverse(moves), (s) => s === SOLVED, seededRandom(5)); await typeAll(page, typed);
     await waitFor('Solved in', async () => /^Solved in \d+ moves?$/.test(await page.locator('.plan h2').innerText()));
-    await page.keyboard.press('Enter'); assert.equal(await page.locator('.plan h2').innerText(), 'Plan it in your head');
+    await page.keyboard.press('Enter'); await waitFor('it to go back by itself', async () => (await page.locator('.plan h2').innerText()) === 'Plan it in your head');
     await button(page, 'Show solution').click(); const solution = await page.locator('.plan .tile').evaluateAll((all) => all.map((t) => t.firstChild!.textContent!));
-    await typeAll(page, solution.flatMap((m) => (m.includes('2') ? [m[0], m[0]] : [m]))); assert.equal(await position(page), `Move ${solution.length} of ${solution.length}`);
+    await typeAll(page, solution.flatMap((m) => (m.includes('2') ? [m[0], m[0]] : [m]))); const n = solution.filter((m) => m[0] !== 'y').length; assert.equal(await position(page), `Move ${n} of ${n}`);
   });
   return did;
 }
@@ -304,7 +304,7 @@ export async function useSmartAndKeyboard(page: Page): Promise<string[]> {
     await waitFor('the smart cube to take over', async () => !(await isOn(page))); assert.equal(await session(page), 'Session 1 ▾'); assert.equal(await count(page), '0 solves');
   });
   await step('losing the cube in the middle of its own solve: the keyboard doesn’t take over', async () => {
-    await turn(page, "D' F U' R'"); await waitFor('a scramble', async () => (await page.locator('.scramble .tile.now').count()) === 1); await followScramble(page); await turn(page, 'R'); await page.locator('.timer.running').waitFor(); await drop();
+    await turn(page, "D' F U' R'"); await waitFor('a scramble', async () => (await page.locator('.scramble .tile.next').count()) === 1); await followScramble(page); await turn(page, 'R'); await page.locator('.timer.running').waitFor(); await drop();
     assert.equal(await isOn(page), false); await page.waitForTimeout(500); const before = await picture(page); await page.keyboard.press('KeyI'); await page.waitForTimeout(150); assert.equal(await picture(page), before); assert.equal(await page.locator('.timer.running').count(), 1);
     await page.keyboard.press('Escape'); await waitFor('the keyboard', () => isOn(page)); assert.equal(await count(page), '1 solve', 'the one from before, typed');
   });

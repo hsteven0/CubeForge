@@ -9,7 +9,7 @@ import { plainTurns } from '../src/scramble/plainTurns.ts';
 import { type SavedRecording, unpack } from '../src/smart/recording.ts';
 import { hasCross } from '../test/cross-check.ts';
 import { pretend, turn } from './pretend.ts';
-import { steps } from './use-cross.ts';
+import { solutionTiles, steps, usual } from './use-cross.ts';
 import { openPage } from './use-own.ts';
 import { cubePicture, waitFor } from './use-page.ts';
 import { ready, scrambleText } from './use-timer.ts';
@@ -20,7 +20,7 @@ export const said = (page: Page) => page.locator('.timer .say').innerText();
 const time = (page: Page) => page.locator('.timer .time').innerText();
 const count = (page: Page) => page.locator('.session-head span').innerText();
 const tag = (page: Page) => page.locator('.tag').innerText({ timeout: 1000 });
-const now = (page: Page) => page.locator('.scramble .tile.now').innerText();
+const now = (page: Page) => page.locator('.scramble .tile.next').innerText();
 const colorOf = (page: Page, where: string) => page.locator(where).first().evaluate((e) => getComputedStyle(e).backgroundColor);
 /** As someone turns it: wide moves and slices become turns of single sides. */
 export const plain = (algorithm: string): string => plainTurns(parseAlgorithm(algorithm)).flatMap(({ axis, amounts }) => amounts.flatMap((n, i) => (n ? [FACES[axis + i * 3] + ['', '', '2', "'"][n]] : []))).join(' ');
@@ -28,11 +28,11 @@ export const plain = (algorithm: string): string => plainTurns(parseAlgorithm(al
 export async function connect(page: Page): Promise<void> {
   await openPage(page, 'Connect'); await page.locator('.found .button').click(); await button(page, 'Mine looks like this').click();
 }
-/** Turns the highlighted moves one by one, and waits until each is done on screen. */
+/** Turns the outlined moves one by one, and waits until each is done on screen. */
 export async function turnGreen(page: Page): Promise<void> {
-  await waitFor('something to turn', async () => (await page.locator('.scramble .tile.now, .scramble .tile.ok').count()) >= 1);
-  const done = () => page.locator('.scramble .tile.done, .scramble .tile.ok').count();
-  for (let i = 0; i < 40 && (await page.locator('.scramble .tile.now').count()); i++) {
+  await waitFor('something to turn', async () => (await page.locator('.scramble .tile.next, .scramble .tile.ok').count()) >= 1);
+  const done = () => page.locator('.scramble .tile.done, .scramble .tile.now, .scramble .tile.ok').count();
+  for (let i = 0; i < 40 && (await page.locator('.scramble .tile.next').count()); i++) {
     const before = await done();
     await turn(page, await now(page));
     await waitFor('that move to be done', async () => (await done()) > before);
@@ -45,7 +45,7 @@ export async function followScramble(page: Page): Promise<void> {
 /** On a busy PC the old scramble stays for a moment, so it waits for another one. */
 async function newScramble(page: Page): Promise<void> {
   const old = await scrambleText(page); await button(page, 'New scramble').click();
-  await waitFor('a new scramble', async () => (await scrambleText(page)) !== old && (await page.locator('.scramble .tile.now').count()) === 1);
+  await waitFor('a new scramble', async () => (await scrambleText(page)) !== old && (await page.locator('.scramble .tile.next').count()) === 1);
 }
 const settled = (page: Page) => waitFor('Solved to go away', async () => (await said(page)) !== 'Solved');
 
@@ -120,13 +120,13 @@ export async function useSmartSolve(page: Page): Promise<string[]> {
   let scramble = '';
   await step('the next move is green, a wrong turn is red, and then it is scrambled', async () => {
     scramble = await scrambleText(page); const moves = scramble.split(' ');
-    await waitFor('the first', async () => (await page.locator('.tile.now').count()) === 1); assert.equal(await said(page), 'Turn the highlighted move on your cube'); assert.equal(await colorOf(page, '.tile.now'), 'rgb(57, 255, 20)');
-    await turn(page, moves[0]); await waitFor('the second', async () => (await page.locator('.tile.done').count()) >= 1);
+    await waitFor('the first', async () => (await page.locator('.scramble .tile.next').count()) === 1); assert.equal(await said(page), 'Turn the outlined move on your cube'); assert.match(await page.locator('.scramble .tile.next').evaluate((e) => getComputedStyle(e).boxShadow), /^rgb\(57, 255, 20\) 0px 0px 0px 2px$/); assert.equal(await page.locator('.scramble .tile.now').count(), 0, 'nothing is done yet');
+    await turn(page, moves[0]); await waitFor('the second', async () => (await page.locator('.scramble .tile.now').count()) === 1);
     // Only once it's certain how the cube is held, every other turn is a wrong one.
     for (let i = 1; !(await page.locator('.known-hold.found').count()); i++) { await turn(page, moves[i]); await page.waitForTimeout(60); }
     const next = parseAlgorithm(await now(page))[0]; const isBeside = (f: string, m: string) => FACES.indexOf(f) % 3 === FACES.indexOf(m[0]) % 3;
     // Neither on the way nor taking the last move back.
-    const done = await page.locator('.scramble .tile.done').allInnerTexts(); const other = ['U', 'R', 'F'].find((f) => !isBeside(f, next) && !isBeside(f, done.at(-1)!))!;
+    const done = await page.locator('.scramble .tile:is(.done, .now)').allInnerTexts(); const other = ['U', 'R', 'F'].find((f) => !isBeside(f, next) && !isBeside(f, done.at(-1)!))!;
     await turn(page, `${other} ${other === 'U' ? 'R' : 'U'}`); assert.equal(await said(page), 'Wrong turn. Do the red moves to get back');
     const back = await page.locator('.scramble .tile').allInnerTexts(); assert.deepEqual(back, [`${other === 'U' ? 'R' : 'U'}'`, `${other}'`]); assert.equal(await colorOf(page, '.tile.bad'), 'rgb(255, 77, 66)');
     await turn(page, back.join(' ')); assert.equal(await scrambleText(page), scramble);
@@ -138,7 +138,7 @@ export async function useSmartSolve(page: Page): Promise<string[]> {
     assert.equal(await said(page), 'Solve it. The timer stops by itself'); assert.ok(await button(page, 'Give up this solve').isVisible()); assert.ok(Number(await time(page)) > 0.1);
     await turn(page, answer.slice(1).join(' ')); assert.equal(await said(page), 'Solved'); assert.equal(await count(page), '1 solve');
     const shown = Number(await time(page)); assert.ok(shown >= 0.24 && shown < 1.5, `${shown}`);
-    await waitFor('the next', async () => (await scrambleText(page)) !== scramble && /highlighted move/.test(await said(page)), 4000);
+    await waitFor('the next', async () => (await scrambleText(page)) !== scramble && /outlined move/.test(await said(page)), 4000);
     await page.locator('button.solve-row').first().click(); assert.equal((await page.locator('.solve-details .tile').allInnerTexts()).join(' '), scramble, 'saved with the scramble from solved'); await page.keyboard.press('Escape');
     const [[, saved]] = await recordings(page); const r = unpack(saved); assert.equal(r.incomplete, false); assert.equal(r.start, applyMoves(SOLVED, parseAlgorithm(scramble))); assert.equal(applyMoves(r.start, r.moves.map((m) => m.move)), SOLVED); assert.equal(r.moves[0].time, 0);
   });
@@ -208,7 +208,7 @@ export async function useSmartTrainers(page: Page): Promise<string[]> {
     await openPage(page, 'GAN i4'); await button(page, 'Automatically').click(); await button(page, 'With Space').click(); await openPage(page, 'F2L'); await waitFor('the case', async () => (await said(page)) === 'The case is on screen. Hold Space to start');
     const answer = plain(await mainAlgorithm(page)); await turn(page, "U R"); assert.equal(await said(page), 'The case is on screen. Hold Space to start', 'turns before the start don’t count');
     await page.keyboard.down('Space'); await page.locator('.timer.ready').waitFor(); await page.keyboard.up('Space'); await page.waitForTimeout(100); await turn(page, answer); assert.equal(await said(page), 'Solved'); await waitFor('the next', async () => (await said(page)) === 'The case is on screen. Hold Space to start');
-    await openPage(page, 'Solve'); await ready(page); await waitFor('a real scramble', async () => (await page.locator('.tile.now').count()) === 1); assert.equal(await page.locator('.scramble .waiting').count(), 0, 'Solve can’t be skipped');
+    await openPage(page, 'Solve'); await ready(page); await waitFor('a real scramble', async () => (await page.locator('.scramble .tile.next').count()) === 1); assert.equal(await page.locator('.scramble .waiting').count(), 0, 'Solve can’t be skipped');
   });
   await step('Algorithm tab: the tiles follow the cube', async () => {
     await openPage(page, 'OLL'); await page.getByRole('tab', { name: 'Algorithm' }).click(); await page.fill('.search', 'OLL 21'); await page.locator('.case-row .open').first().click(); assert.equal(await tag(page), 'Live cube');
@@ -229,11 +229,11 @@ export async function useSmartCross(page: Page): Promise<string[]> {
   await connect(page); await openPage(page, 'Cross'); await button(page, 'New scramble').click(); await ready(page);
   await step('Planner: follow the scramble, solve it your own way, and compare', async () => {
     assert.equal(await button(page, 'Apply to cube').count(), 0); const text = await scrambleText(page); await turnGreen(page); assert.equal(await page.locator('.scramble .tile.ok').count(), text.split(' ').length);
-    await turn(page, "U U'"); const back = inverse(text.split(' ') as Move[]); await turn(page, back.join(' ')); await waitFor('solved', async () => /^Solved in \d+ moves$/.test(await page.locator('.plan h2').innerText())); assert.match(await page.locator('.plan .case-title p').innerText(), /^The suggested solution takes [78]\.$/);
+    await turn(page, "U U'"); const back = inverse(text.split(' ') as Move[]); await turn(page, back.join(' ')); await waitFor('solved', async () => /^Solved in \d+ moves$/.test(await page.locator('.plan h2').innerText())); assert.match(await page.locator('.plan .case-title p').innerText(), /^It can be done in [78]\.$/);
   });
   await step('Planner: the tiles of the solution follow the cube', async () => {
     await newScramble(page); await turnGreen(page);
-    await button(page, 'Show solution').click(); const moves = await page.locator('.plan .tile').allInnerTexts(); await turn(page, moves[0]); await waitFor('one', async () => (await page.locator('.position').innerText()) === `Move 1 of ${moves.length}`); await turn(page, moves.slice(1).join(' ')); assert.equal(await page.locator('.position').innerText(), `Move ${moves.length} of ${moves.length}`);
+    await button(page, 'Show solution').click(); const moves = usual(await solutionTiles(page, '.plan')); await turn(page, moves[0]); await waitFor('one', async () => (await page.locator('.position').innerText()) === `Move 1 of ${moves.length}`); await turn(page, moves.slice(1).join(' ')); assert.equal(await page.locator('.position').innerText(), `Move ${moves.length} of ${moves.length}`);
   });
   await step('Trainer: the first turn ends the inspection, and it stops when the cross is done', async () => {
     await page.getByRole('tab', { name: 'Trainer' }).click(); await followScramble(page); assert.equal(await said(page), 'Scrambled. Hold Space to start inspecting'); const text = await page.locator('.scramble .tiles').getAttribute('aria-label');
@@ -241,7 +241,7 @@ export async function useSmartCross(page: Page): Promise<string[]> {
     const start = await page.evaluate(() => (window as any).__pretend.link.cube.state); assert.ok(start && text);
     await turn(page, 'U'); assert.equal(await page.locator('.phase').innerText(), 'Solve'); assert.equal(await said(page), 'The timer stops by itself when your cross is done'); await page.waitForTimeout(100); await turn(page, "U'"); await page.keyboard.press('Space');
     assert.equal(await said(page), 'Press Space for the next scramble'); await button(page, 'Show solution').click(); const moves = await page.locator('.stage-hint .tile').allInnerTexts(); await page.keyboard.press('Space');
-    assert.ok(moves.length >= 7); await waitFor('a scramble from here', async () => /starts from how your cube is now|highlighted move/.test(await said(page)));
+    assert.ok(moves.length >= 7); await waitFor('a scramble from here', async () => /starts from how your cube is now|outlined move/.test(await said(page)));
   });
   await step('Trainer: done by the cube, with the inspection saved', async () => {
     await followScramble(page); await page.keyboard.down('Space'); await page.locator('.timer.ready').waitFor(); await page.keyboard.up('Space'); await page.waitForTimeout(400); const before = await count(page);
@@ -253,7 +253,7 @@ export async function useSmartCross(page: Page): Promise<string[]> {
   await step('for another way to hold it', async () => {
     await button(page, 'View').click(); await page.getByRole('group', { name: 'Top color' }).getByRole('button', { name: 'Blue' }).click(); await page.getByRole('group', { name: 'Front color' }).getByRole('button', { name: 'Yellow' }).click(); await page.keyboard.press('Escape'); await pretend(page, (p) => p.hold('Blue', 'Yellow'));
     await page.getByRole('tab', { name: 'Planner' }).click(); await newScramble(page); await turnGreen(page);
-    await button(page, 'Show solution').click(); const moves = await page.locator('.plan .tile').allInnerTexts(); await page.waitForTimeout(200); await turn(page, moves.join(' ')); await waitFor(`all ${moves.length} moves, but it stays at ${await page.locator('.position').innerText()}`, async () => (await page.locator('.position').innerText()) === `Move ${moves.length} of ${moves.length}`);
+    await button(page, 'Show solution').click(); const moves = usual(await solutionTiles(page, '.plan')); await page.waitForTimeout(200); await turn(page, moves.join(' ')); await waitFor(`all ${moves.length} moves, but it stays at ${await page.locator('.position').innerText()}`, async () => (await page.locator('.position').innerText()) === `Move ${moves.length} of ${moves.length}`);
     const cube = await pretend(page, (p) => p.link.cube.state); const own = await page.evaluate(() => 1); assert.ok(cube && own); assert.ok(hasCross([], [], sideColors('Blue', 'Yellow')));
   });
   return did;

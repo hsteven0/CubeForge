@@ -26,6 +26,8 @@ export interface FollowStatus {
   /** The scramble to turn, which starts from how the cube was. */
   moves: readonly Move[];
   tiles: readonly ('done' | 'now' | 'half' | '')[];
+  /** The move that was done last, or -1. */
+  last: number;
   back: readonly Move[];
   /** The cube wasn't solved, so this scramble isn't the usual one. */
   isRoute: boolean;
@@ -64,7 +66,7 @@ export type FindRoute = (from: Pieces, target: Target) => Promise<Move[]>;
 const LOST = 8;
 /** This many of the last turns of a scramble tell how the cube is held. */
 const POSES = 8;
-const OFF: FollowStatus = { mode: 'off', moves: [], tiles: [], back: [], isRoute: false, skipped: false, hold: null, held: null };
+const OFF: FollowStatus = { mode: 'off', moves: [], tiles: [], last: -1, back: [], isRoute: false, skipped: false, hold: null, held: null };
 const NOTHING: Pieces = toPieces(SOLVED);
 const STRAIGHT: Rotation = { w: 1, x: 0, y: 0, z: 0 };
 
@@ -175,8 +177,8 @@ export class Following {
       this.guide = this.finder.guide;
       this.hold = this.finder.stage;
     }
-    const { tiles, back, finished } = guide.status;
-    this.set({ mode: finished ? 'ready' : 'scramble', moves, tiles, back, isRoute, skipped: false, ...this.known });
+    const { tiles, last, back, finished } = guide.status;
+    this.set({ mode: finished ? 'ready' : 'scramble', moves, tiles, last, back, isRoute, skipped: false, ...this.known });
   }
 
   /** What the page may say about how the cube is held. */
@@ -193,6 +195,17 @@ export class Following {
   begin(at: number): void {
     if (this.status.mode !== 'ready') return;
     this.record(at, null);
+  }
+
+  /** It was scrambled before, and someone turned on from there. So the scramble isn't asked for again. */
+  resume(): void {
+    if (!this.target || this.cube.position === null) return;
+    this.round++;
+    this.guide = new ScrambleGuide(this.target.moves, true);
+    this.finder = this.hold = null;
+    this.base = NOTHING;
+    this.status = { ...OFF, moves: this.target.moves, tiles: this.guide.status.tiles };
+    this.record(this.cube.now(), null);
   }
 
   /** The timer was stopped by hand, or someone gave up. */
@@ -252,12 +265,12 @@ export class Following {
         this.finder = null;
         if (this.hold !== 'found') this.hold = null;
       }
-      const { tiles, back, finished } = this.guide.status;
+      const { tiles, last, back, finished } = this.guide.status;
       const rotation = back.length ? null : this.cube.rotation();
       if (rotation) this.poses = [...this.poses, rotation].slice(-POSES);
       if (back.length > LOST) this.restart();
       else {
-        this.set({ ...this.status, mode: finished ? 'ready' : 'scramble', tiles, back, ...this.known });
+        this.set({ ...this.status, mode: finished ? 'ready' : 'scramble', tiles, last, back, ...this.known });
         if (finished && mode === 'scramble') this.lineUp();
       }
       if (this.shown) this.events.show(this.shown, move);

@@ -46,3 +46,28 @@
 [data-font='all'] :is(.header h1, .header .tabs small) {
   white-space: nowrap;
 }
+
+/* The Cross page: hints, the list of solutions, and what is over the tiles */
+[data-font='all'] :is(.hint-row small, .solution-card .hands, .solution-card .reasons, .solution-tiles small, .copy) {
+  font-size: calc(var(--text-12-5) * var(--font-tight));
+}
+
+[data-font='all'] :is(.solution-card .about, .solution-card small, .ways-out .way) {
+  font-size: calc(var(--text-13) * var(--font-tight));
+}
+
+[data-font='all'] .solution-card em {
+  font-size: calc(var(--text-12) * var(--font-tight));
+}
+
+[data-font='all'] :is(.solutions .order, .ways-out) {
+  font-size: calc(var(--text-13-5) * var(--font-tight));
+}
+
+[data-font='all'] .hint-row b {
+  font-size: calc(var(--text-15-5) * var(--font-tight));
+}
+
+[data-font='all'] .solution-card .moves {
+  font-size: calc(var(--text-16) * (1 + var(--font-tight)) / 2);
+}

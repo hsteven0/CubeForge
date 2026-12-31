@@ -9,13 +9,22 @@ import { Icon } from './Icon.tsx';
 import { Menu } from './Popup.tsx';
 
 /** The title of a page, with its tabs on the right. Pages with a cube also have the list of keys. */
-export function PageHeader({ page, shortcuts = false, children }: { page: PageId; shortcuts?: boolean; children?: ReactNode }) {
+export function PageHeader({ page, shortcuts = false, words, children }: { page: PageId; shortcuts?: boolean; /** What the words of this page mean, next to the shortcuts. */ words?: ReactNode; children?: ReactNode }) {
   const keys = useApp((s) => s.settings.keys);
   const mouse = useMouse();
   const openPage = useContext(OpenPage);
   const { title, about } = PAGES[page];
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const list = (
+    <>
+      <h3>Shortcuts</h3>
+      <div className="shortcuts">
+        {[...ACTION_NAMES.map(([id, what]) => [keyName(keys[id]), what]), ['Drag', mouse ? 'Next to the cube, to look around it' : 'Turn the view'], ['Scroll', 'Zoom']].map(([key, what]) => [<kbd key={key}>{key}</kbd>, <span key={what}>{what}</span>])}
+      </div>
+      <button className="button small" onClick={() => openPage('settings', 'keyboard')}>Change keys</button>
+    </>
+  );
   return (
     <header className="header" inert={useTiming()}>
       <h1>{title}</h1>
@@ -27,12 +36,8 @@ export function PageHeader({ page, shortcuts = false, children }: { page: PageId
         )}
       </div>
       {open && shortcuts && (
-        <Menu opener={button} side="below" width={330} label="Shortcuts" onClose={() => setOpen(false)}>
-          <h3>Shortcuts</h3>
-          <div className="shortcuts">
-            {[...ACTION_NAMES.map(([id, what]) => [keyName(keys[id]), what]), ['Drag', mouse ? 'Next to the cube, to look around it' : 'Turn the view'], ['Scroll', 'Zoom']].map(([key, what]) => [<kbd key={key}>{key}</kbd>, <span key={what}>{what}</span>])}
-          </div>
-          <button className="button small" onClick={() => openPage('settings', 'keyboard')}>Change keys</button>
+        <Menu opener={button} side="below" width={words ? 730 : 330} className={words ? 'with-words' : ''} label="Shortcuts" onClose={() => setOpen(false)}>
+          {words ? <><div className="words">{words}</div><div>{list}</div></> : list}
         </Menu>
       )}
     </header>

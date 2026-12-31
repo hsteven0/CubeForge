@@ -27,12 +27,12 @@ const caseLine = (set: CaseSetId) => new ScrambleLine(async () => {
 /** The Planner and the Trainer share these. */
 const crossLine = new ScrambleLine(async () => {
   const options = getApp().history.cross;
-  const { type, pairs } = options;
-  const { position, slots, solution } = await findCross({ pairs, count: PAIRS_IN[type], lengths: lengthsFor(options) });
+  const { type, pairs, see } = options;
+  const { position, slots, list } = await findCross({ pairs, count: PAIRS_IN[type], lengths: lengthsFor(options), see });
   // After clicking through options quickly, only the last one is worth the time. The line ignores this one.
   if (makesOthers(options, getApp().history.cross)) throw new Error('The options changed.');
-  const wanted: Wanted = { set: 'cross', position, slots, shortest: solution.length };
-  return { moves: await askForScramble(wanted), spot: null, wanted, cross: { type, pairs: slots, solution } };
+  const wanted: Wanted = { set: 'cross', position, slots, shortest: list.shortest };
+  return { moves: await askForScramble(wanted), spot: null, wanted, cross: { type, pairs: slots, list } };
 });
 
 /** Changes what to solve. The old scramble goes away when it no longer fits. */

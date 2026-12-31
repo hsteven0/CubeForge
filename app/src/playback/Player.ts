@@ -5,6 +5,8 @@ import { FACES } from '../cube/geometry.ts';
 import { inverse, join, type Move, wayBack } from '../cube/notation.ts';
 import { onTheWay, plainStep } from '../scramble/plainTurns.ts';
 
+const isRotation = (move: Move | undefined) => move !== undefined && 'xyz'.includes(move[0]);
+
 /** Whatever shows the turns. */
 export interface Turner {
   setState(state: CubeState): void;
@@ -31,6 +33,8 @@ export interface PlayerStatus {
   step: number;
   length: number;
   playing: boolean;
+  /** It plays, or goes several moves on. A single step isn't that. */
+  runs: boolean;
   /** The move that was clicked, until the cube gets there. */
   goal: number | null;
   /** Turns of a real cube that left the algorithm, and lead back to it. */
@@ -44,7 +48,13 @@ export interface PlayerStatus {
   fill: Fill | null;
 }
 
-export const NOT_PLAYING: PlayerStatus = { step: 0, length: 0, playing: false, goal: null, back: [], half: false, followed: false, held: false, fill: null };
+export const NOT_PLAYING: PlayerStatus = { step: 0, length: 0, playing: false, runs: false, goal: null, back: [], half: false, followed: false, held: false, fill: null };
+/** Which move is next, or is being turned right now. None while it plays by itself, after a wrong turn, and at the end. */
+export function nextTile({ step, length, playing, runs, back, fill }: PlayerStatus): number | null {
+  if ((playing && runs) || back.length) return null;
+  return fill?.tile ?? (step < length ? step + 1 : null);
+}
+
 /** How long a turn of a real cube takes on screen, in ms. */
 const FOLLOW = 100;
 
@@ -78,7 +88,11 @@ export class Player {
   /** What was typed, with how it was before. */
   private typed: { move: Move; step: number; real: CubeState | null; loose: Move[]; half: boolean }[] = [];
 
-  constructor(cube: PausingTurner, moveTime: () => number, changed: (status: PlayerStatus) => void) {
+  /** A real cube can't feel a turn of the whole cube. With this, its tile waits for passRotation() or the first turn after it. */
+  private readonly waitsForRotations: boolean;
+
+  constructor(cube: PausingTurner, moveTime: () => number, changed: (status: PlayerStatus) => void, waitsForRotations = false) {
+    this.waitsForRotations = waitsForRotations;
     this.cube = cube;
     this.moveTime = moveTime;
     this.changed = changed;
@@ -90,6 +104,41 @@ export class Player {
     this.moves = moves;
     this.places = [];
     this.jump(Math.min(step, moves.length));
+  }
+
+  /**
+   * The same for a real cube that is in this position now. Whoever calls this shows it, so nothing changes on the cube on screen. When the
+   * position is on the algorithm, the tiles start there.
+   */
+  attach(start: CubeState, moves: readonly Move[], real: CubeState): void {
+    this.start = start;
+    this.moves = moves;
+    this.places = [];
+    this.waiting = [];
+    this.typed = [];
+    this.loose = [];
+    this.previewing = this.turning = this.typing = false;
+    this.real = turnBack(real);
+    this.update({ ...NOT_PLAYING, step: Math.max(0, this.placesFor(turnBack).indexOf(this.real)), length: moves.length });
+  }
+
+  /** The next move turns the whole cube, and someone was seen doing that. A real cube doesn't feel it. */
+  passRotation(): void {
+    const { step, back } = this.status;
+    if (this.real && !this.typing && !back.length && isRotation(this.moves[step])) this.update({ step: step + 1 });
+  }
+
+  /** Everything since the start, also what isn't part of the algorithm. */
+  get turned(): Move[] {
+    return [...this.moves.slice(0, this.status.step), ...this.loose];
+  }
+
+  private placesFor(straight: (state: CubeState) => CubeState): CubeState[] {
+    if (!this.places.length) {
+      let state = this.start;
+      this.places = [state, ...this.moves.map((m) => state = applyMove(state, m))].map(straight);
+    }
+    return this.places;
   }
 
   rewind(): void {
@@ -108,7 +157,7 @@ export class Player {
       return;
     }
     if (this.status.step >= this.moves.length) this.rewind();
-    this.run(this.moves.length, null, Infinity);
+    this.run(this.moves.length, null, Infinity, true);
   }
 
   private goOn(): void {
@@ -136,11 +185,11 @@ export class Player {
     const way = to > from ? 1 : -1;
     this.waiting = [];
     if (Math.sign(steps) === way) {
-      this.update({ goal: null });
+      this.update({ goal: null, runs: false });
       this.goOn();
       return;
     }
-    this.update({ step: this.status.step - way, playing: true, held: false, goal: null, fill: { tile, from: to, to: from } });
+    this.update({ step: this.status.step - way, playing: true, runs: false, held: false, goal: null, fill: { tile, from: to, to: from } });
     this.cube.reverse(() => this.ended());
   }
 
@@ -183,10 +232,7 @@ export class Player {
     if (this.typing !== typing) this.places = [];
     this.typing = typing;
     const straight = typing ? (state: CubeState) => state : turnBack;
-    if (!this.places.length) {
-      let state = this.start;
-      this.places = [state, ...this.moves.map((m) => state = applyMove(state, m))].map(straight);
-    }
+    this.placesFor(straight);
     const before = this.real ?? straight(this.state);
     if (typing) this.typed.push({ move, step: this.status.step, real: this.real, loose: this.loose, half: this.status.half });
     const now = applyMove(before, move);
@@ -199,9 +245,11 @@ export class Player {
     const step = pastRotations(this.status.step);
     // The nearest one, because an algorithm can come by the same position twice.
     const found = [...this.places.keys()].filter((k) => this.places[k] === now).toSorted((a, b) => Math.abs(a - step) - Math.abs(b - step) || b - a)[0];
-    if (found !== undefined) {
+    // Half of the next turn can look like a place further on, when the way back to a scramble and its solution begin with the same side.
+    const isHalf = this.waitsForRotations && found !== undefined && Math.abs(found - step) > 1 && this.isOnTheWay(step, now);
+    if (found !== undefined && !isHalf) {
       this.loose = [];
-      const at = pastRotations(found);
+      const at = this.waitsForRotations ? found : pastRotations(found);
       this.show(move, duration, { step: at, back: [], half: false, followed: at === this.moves.length }, step, found);
       return;
     }
@@ -266,7 +314,7 @@ export class Player {
     this.cube.setState(this.state);
   }
 
-  private run(target: number, goal: number | null, longest: number): void {
+  private run(target: number, goal: number | null, longest: number, isPlay = false): void {
     if (this.previewing || this.real) this.jump(this.status.step);
     this.update({ followed: false });
     const from = this.status.step;
@@ -276,7 +324,7 @@ export class Player {
       ? this.moves.slice(from, to).map((move, i) => ({ move, step: from + i + 1 }))
       : this.moves.slice(to, from).toReversed().map((move, i) => ({ move: wayBack(move), step: from - i - 1 }));
     this.limit = longest / this.waiting.length;
-    this.update({ playing: true, goal });
+    this.update({ playing: true, runs: isPlay || this.waiting.length > 1, goal });
     this.next();
   }
 
@@ -309,6 +357,7 @@ export class Player {
 
   private update(change: Partial<PlayerStatus>): void {
     this.status = { ...this.status, ...change };
+    if (!this.status.playing && !this.status.held) this.status.runs = false;
     this.changed(this.status);
   }
 

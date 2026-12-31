@@ -4,7 +4,7 @@ import type { Rotation } from '../src/cube3d/camera.ts';
 import { CASES, SLOTS } from '../src/cases/cases.ts';
 import { applyMove, type CubeState, SOLVED, startOf } from '../src/cube/cube.ts';
 import { parseAlgorithm } from '../src/cube/notation.ts';
-import { crossGlow, pairUntilIn, startText } from '../src/smart/glow.ts';
+import { crossGlow, pairUntilIn } from '../src/smart/glow.ts';
 import { nearestPosition, ORIGINAL, positionOf, REPLAY_SPEEDS, replayLabel, replayTurn, speedFrom, speedLabel, SPEEDS, stepOf, turnTime } from '../src/playback/speed.ts';
 import { breakDown } from '../src/smart/breakdown/breakdown.ts';
 import { Replay, type ReplayStatus } from '../src/smart/replay/Replay.ts';
@@ -216,8 +216,6 @@ test('the glow of a solution in the Planner, and the hint about where to start',
   assert.deepEqual([...new Set(seen.flat())].sort(), ['BD', 'DF', 'DL', 'DR'].filter((p) => way.first.includes(p) || seen.flat().includes(p)));
   assert.ok(way.start.length > way.first.length && !way.start.includes('D'), 'with the centers they belong to, but not the one of the cross');
   assert.deepEqual(next(applyMove(states[0], 'B')), next(states[6]) && [], 'away from the solution nothing changes');
-  assert.equal(startText(['DR'], 'White', 'Green'), "Start with the yellow and red edge, it's glowing");
-  assert.equal(startText(['DR', 'DF'], 'White', 'Green'), 'Start with the glowing pieces');
 });
 
 test('for F2L the pair glows until it is in, however the cube is held', () => {

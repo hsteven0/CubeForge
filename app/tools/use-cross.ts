@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
 import type { Slot } from '../src/cases/cases.ts';
 import { type Color, sideColors } from '../src/cube/colors.ts';
+import { asUsual, TURN_TO } from '../src/cross/holding.ts';
 import { hasCross } from '../test/cross-check.ts';
 import { openPage } from './use-own.ts';
 import { waitFor } from './use-page.ts';
@@ -10,12 +11,18 @@ import { ready, scrambleText, solve as plainSolve } from './use-timer.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
-const heading = (page: Page) => page.locator('.plan h2').innerText();
+const heading = (page: Page) => page.locator('.plan h2').evaluate((e) => e.firstChild!.textContent!);
 const said = (page: Page) => page.locator('.timer .say').innerText();
 const time = (page: Page) => page.locator('.timer .time').innerText();
 const count = (page: Page) => page.locator('.session-head span').innerText();
 const option = (page: Page, name: string) => page.locator('.cross-options').getByRole('button', { name, exact: true });
-const longest = (page: Page) => page.locator('.stepper b').innerText();
+const hint = (page: Page, number: number) => page.locator('.hint-row button').nth(number);
+/** The tiles of a solution. The first one may only turn the whole cube. */
+export const solutionTiles = (page: Page, where = '.solution-tiles') => page.locator(`${where} .tile`).evaluateAll((all) => all.map((t) => t.firstChild!.textContent!));
+const isWhole = (move: string) => 'xyz'.includes(move[0]);
+/** The same turns for a cube that isn't turned as a whole, like a smart cube calls them. */
+export const usual = (tiles: readonly string[]): string[] => { const front = isWhole(tiles[0]) ? TURN_TO.indexOf(tiles[0]) : 0; return asUsual(tiles.filter((m) => !isWhole(m)), front as 0); };
+export const countOf = (tiles: readonly string[]) => tiles.filter((m) => !isWhole(m)).length;
 export const openCrossTab = async (page: Page, name: 'Planner' | 'Trainer') => { await openPage(page, 'Cross'); await tab(page, name); };
 /** Holds, lets go to inspect, and waits a moment. */
 export async function inspect(page: Page, ms = 100): Promise<void> {
@@ -45,60 +52,85 @@ export async function useCross(page: Page): Promise<string[]> {
     await openPage(page, 'Cross');
     await waitFor('the solver', async () => (await page.locator('.plan p').innerText()).startsWith('Get a scramble'), 60000);
     assert.equal(await heading(page), 'Ready to plan a cross?'); assert.equal(await page.locator('.scramble').count(), 0);
-    assert.deepEqual(await page.locator('.cross-options [aria-pressed=true]').allInnerTexts(), ['X-Cross', 'BR', 'Medium', 'Guaranteed']); assert.equal(await longest(page), '8');
+assert.deepEqual(await page.locator('.cross-options [aria-pressed=true]').allInnerTexts(), ['X-Cross', 'BR', '7', '8', 'Any']); assert.match(await page.locator('.cross-options').innerText(), /The shortest solution takes 7 or 8 moves\./);
   });
-  await step('a new scramble is there at once, with four hints and then none', async () => {
+  await step('a new scramble is there at once, and every hint opens and closes by itself', async () => {
     await page.waitForTimeout(400); const start = Date.now(); await button(page, 'New scramble').click(); await ready(page);
     assert.ok(Date.now() - start < 300, `${Date.now() - start} ms`);
-    assert.equal(await heading(page), 'Plan it in your head');
-    await button(page, 'Give me a hint').click(); assert.match(await page.locator('.hints').innerText(), /^It can be done in [78] moves$/);
-    await page.keyboard.press('ArrowDown'); await button(page, 'Another hint').click(); await page.keyboard.press('ArrowDown');
-    assert.match(await page.locator('.hints').innerText(), /moves\s+Start with (the glowing pieces|the yellow and \w+ edge, it's glowing)\s+Your first move is \S+\s+Then \S+ \S+$/); assert.ok(await button(page, 'Another hint').isDisabled());
+    assert.equal(await heading(page), 'Plan it in your head'); const open = () => page.locator('.hint-row .open').count(); const text = (n: number) => hint(page, n).locator('b').innerText();
+    assert.deepEqual([await open(), await text(0), await text(3)], [0, '?', '?']);
+    await hint(page, 2).click(); assert.equal(await open(), 1); assert.match(await text(2), /^(y'? |y2 )?[RUFLDB][2']?$/); await page.keyboard.press('ArrowDown'); assert.match(await text(0), /^\d( or \d)?$/); assert.equal(await text(1), '?');
+    await page.keyboard.press('ArrowDown'); assert.match(await text(1), /glowing/i); assert.equal(await text(3), '?'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); assert.equal(await open(), 4); assert.match(await text(3), /^\S+ \S+$/);
+    await hint(page, 1).click(); assert.deepEqual([await open(), await text(1)], [3, '?']); await hint(page, 1).click(); assert.equal(await page.locator('.hint-row [title], .ways-out[title]').count(), 0, 'no tooltips');
   });
   await step('the solution solves it, and plays move by move', async () => {
-    const hints = await page.locator('.hints').innerText();
-    await button(page, 'Show solution').click();
-    const moves = await page.locator('.plan .tile').allInnerTexts(), about = await page.locator('.plan .case-title p').innerText();
-    assert.match(about, new RegExp(`^X-Cross in ${moves.length} moves, back right$`)); assert.ok(hints.includes(`in ${moves.length} moves`) && hints.includes(`Your first move is ${moves[0]}`));
-    assert.ok(hasCross([...(await scrambleText(page)).split(' '), ...moves], ['BR'], sideColors('White', 'Green')));
-    await page.keyboard.press('ArrowRight'); await waitFor('one move', async () => (await page.locator('.position').innerText()) === `Move 1 of ${moves.length}`);
-    await page.locator('.plan .tile').nth(2).click(); await waitFor('move 3', async () => (await page.locator('.position').innerText()) === `Move 3 of ${moves.length}` && !(await button(page, 'Pause').count()));
-    await page.keyboard.press('Space'); await waitFor('the end', async () => (await button(page, 'Play again').count()) === 1);
-    await page.keyboard.press('Enter'); assert.equal(await page.locator('.position').innerText(), `Move 0 of ${moves.length}`);
+    const first = await hint(page, 2).locator('b').innerText(), then = await hint(page, 3).locator('b').innerText(), moves = await hint(page, 0).locator('b').innerText();
+    await button(page, 'Show solution').click(); await page.locator('.solution-card').first().waitFor();
+    const tiles = await solutionTiles(page, '.plan'), n = countOf(tiles), about = await page.locator('.plan .case-title p').innerText(); assert.equal(await page.locator('.plan .tile[title]').count(), 0);
+    assert.equal(about, `X-Cross, back right in ${n} moves`); assert.ok(moves.endsWith(`${n}`)); assert.equal(`${first} ${then}`, tiles.slice(0, tiles.length - n + 3).join(' '));
+    assert.ok(hasCross([...(await scrambleText(page)).split(' '), ...usual(tiles)], ['BR'], sideColors('White', 'Green')));
+    await page.keyboard.press('ArrowRight'); if (tiles.length > n) { await waitFor('the whole cube', async () => (await page.locator('.plan .tile.now').count()) === 1); assert.equal(await page.locator('.position').innerText(), `Move 0 of ${n}`); await page.keyboard.press('ArrowRight'); } await waitFor('one move', async () => (await page.locator('.position').innerText()) === `Move 1 of ${n}`);
+    await page.locator('.plan .tile').nth(tiles.length - n + 2).click(); await waitFor('move 3', async () => (await page.locator('.position').innerText()) === `Move 3 of ${n}` && !(await button(page, 'Pause').count()));
+    await page.locator('h1').click(); await page.keyboard.press('Space'); await waitFor('the end', async () => (await button(page, 'Play again').count()) === 1);
+    await page.keyboard.press('Enter'); assert.equal(await page.locator('.position').innerText(), `Move 0 of ${n}`);
+  });
+  await step('every card of the list solves it, and says what fits', async () => {
+    const cards = page.locator('.solution-card'), n = await cards.count(); assert.ok(n >= 1 && n <= 4); assert.match(await page.locator('.solutions .order').innerText(), /^Nicest to turn first\s*(Easy|Medium|Hard) to see$/); assert.match(await cards.first().innerText(), /Nicest/);
+    for (let i = 0; i < n; i++) {
+      await cards.nth(i).click(); await waitFor('the card', async () => (await cards.nth(i).getAttribute('aria-pressed')) === 'true'); const tiles = await solutionTiles(page, '.plan'), text = await cards.nth(i).innerText();
+      assert.ok(hasCross([...(await scrambleText(page)).split(' '), ...usual(tiles)], ['BR'], sideColors('White', 'Green')), `card ${i}`); assert.equal((await cards.nth(i).locator('.moves').innerText()).replace(/\s+/g, ' '), tiles.join(' ')); assert.ok(text.startsWith(`${countOf(tiles)} moves`));
+      const side = usual([tiles[0].startsWith('y') ? tiles[0] : 'F', 'F'])[0]; assert.equal(/(\w+) in front/.exec(text)?.[1] ?? 'Green', tiles[0].startsWith('y') ? sideColors('White', 'Green')[side as 'F'] : 'Green');
+      const thumb = /(Left|Right) thumb [a-z ]+/.exec(text)?.[0] ?? ''; assert.equal((await page.locator('.solution-tiles .thumb').allInnerTexts()).join(), thumb);
+    }
+    await cards.first().click(); await waitFor('the first', async () => (await cards.first().getAttribute('aria-pressed')) === 'true');
+  });
+  await step('Copy: the text leads to a solved cross, and says so when it does not work', async () => {
+    const copy = async (work: () => Promise<unknown>) => { await page.evaluate(() => { const w = window as any; w.copied = null; w.works = true; Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: async (t: string) => { if (!w.works) throw new Error('no'); w.copied = t; } }); }); await work(); return page.evaluate(() => (window as any).copied as string | null); };
+    const text = (await copy(() => page.locator('.copy').click()))!; assert.equal(await page.locator('.copy').innerText(), 'Copied'); await waitFor('Copy again', async () => (await page.locator('.copy').innerText()) === 'Copy');
+    const line = (name: string) => new RegExp(`^${name}: ([^(\n]*?)(?: \\((.*)\\))?$`, 'm').exec(text)!; assert.match(text, /^X-Cross, back right\n/); assert.equal(line('Scramble')[1], await scrambleText(page)); assert.equal(line('Scramble')[2], 'white on top, green in front'); assert.match(text, /\nStart: .+\n.+\. Nicest\. (Easy|Medium|Hard) to see\./);
+    assert.ok(hasCross([...line('Scramble')[1].split(' '), ...usual(line('Solution')[1].split(' '))], ['BR'], sideColors('White', 'Green')));
+    await page.evaluate(() => { document.execCommand = () => false; }); await copy(async () => { await page.evaluate(() => { (window as any).works = false; }); await page.locator('.copy').click(); await waitFor('the truth', async () => (await page.locator('.copy').innerText()) === 'Copying didn’t work'); }); await page.evaluate(() => { delete (document as any).execCommand; delete (navigator.clipboard as any).writeText; });
+  });
+  await step('Try it again closes all hints, and the options are next to the list', async () => {
+    await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); await button(page, 'Options').click(); assert.equal(await page.locator('.cross-options').count(), 1); await button(page, 'Try it again').click(); await waitFor('back', async () => (await heading(page)) === 'Plan it in your head'); assert.equal(await page.locator('.hint-row .open').count(), 0); assert.equal(await page.locator('.side-tabs').count(), 0);
   });
   await step('Apply to cube plays the scramble and ends in the same place', async () => {
     const picture = () => page.locator('.stage canvas').screenshot().then((b) => b.toString('base64'));
     await page.mouse.move(400, 20); const before = await picture(); await button(page, 'Apply to cube').click(); await page.mouse.move(400, 20); await page.waitForTimeout(250); assert.notEqual(await picture(), before);
     await page.waitForTimeout(150 * 24 + 500); assert.equal(await picture(), before);
   });
-  await step('options: numbers follow the difficulty, a number by hand is Custom, Random fades them', async () => {
-    const old = await scrambleText(page);
-    await option(page, 'Hard').click(); assert.equal(await longest(page), '10'); await ready(page); assert.notEqual(await scrambleText(page), old, 'the old one is gone');
-    assert.equal(await heading(page), 'Plan it in your head');
-    await option(page, 'XX-Cross').click(); assert.equal(await longest(page), '12'); assert.ok(await option(page, 'Longer').isDisabled());
-    await option(page, 'Easy').click(); assert.equal(await longest(page), '8'); await option(page, 'Shorter').click();
-    assert.equal(await longest(page), '7'); assert.equal(await option(page, 'Custom').getAttribute('aria-pressed'), 'true');
-    assert.match(await page.locator('.cross-options').innerText(), /Always solvable in 7 moves or fewer\./);
-    await option(page, 'Random').click(); for (const name of ['Easy', 'Shorter', 'Longer']) assert.ok(await option(page, name).isDisabled(), name);
-    await option(page, 'Guaranteed').click(); await ready(page);
+  await step('options: any numbers of moves together, none is any, and each type keeps its own', async () => {
+    const about = async () => (await page.locator('.cross-options section').nth(-2).locator('p').innerText()); const on = async () => (await page.locator('.move-numbers [aria-pressed=true]').allInnerTexts()).join(' '); const old = await scrambleText(page);
+    await option(page, '9+').click(); assert.equal(await about(), 'The shortest solution takes 7 moves or more.'); await waitFor('another one', async () => (await scrambleText(page).catch(() => old)) !== old); await waitFor('the plan', async () => (await heading(page)) === 'Plan it in your head');
+    await option(page, 'XX-Cross').click(); assert.equal(await on(), '9 10'); await option(page, '9').click(); await option(page, '10').click(); assert.equal(await about(), 'Any number of moves.');
+    await option(page, '≤8').click(); assert.equal(await about(), 'The shortest solution takes 8 moves or fewer.'); for (const see of ['Easy', 'Medium', 'Hard']) { await option(page, see).click(); await ready(page); await button(page, 'Show solution').click(); assert.match(await page.locator('.solutions .level').innerText(), new RegExp(`${see} to see`)); await button(page, 'Options').click(); }
+    await option(page, 'Any').click(); await option(page, 'X-Cross').click(); assert.equal(await on(), '7 8 9+'); await option(page, '9+').click(); await option(page, 'XX-Cross').click(); await ready(page);
   });
   await step('pairs: picking, one more, and at random with an outline', async () => {
     assert.match(await page.locator('.cross-options').innerText(), /The other pair is random/);
     await page.locator('.slots').getByRole('button', { name: 'Front left' }).click(); assert.deepEqual(await page.locator('.slots [aria-pressed=true]').allInnerTexts(), ['BR', 'FL']);
     await page.locator('.slots').getByRole('button', { name: 'Back left' }).click(); assert.deepEqual(await page.locator('.slots [aria-pressed=true]').allInnerTexts(), ['BL', 'FL'], 'the oldest goes');
-    await ready(page); await button(page, 'Show solution').click(); assert.match(await page.locator('.plan .case-title p').innerText(), /, front left and back left$/);
-    await button(page, 'Pick at random').click(); await ready(page); await waitFor('two outlines', async () => (await page.locator('.slots .random').count()) === 2); assert.ok(await button(page, 'Random: on').isVisible());
+    await ready(page); await button(page, 'Show solution').click(); assert.match(await page.locator('.plan .case-title p').innerText(), /, front left and back left in \d+ moves$/);
+    await button(page, 'Options').click(); await button(page, 'Pick at random').click(); await ready(page); await waitFor('two outlines', async () => (await page.locator('.slots .random').count()) === 2); assert.ok(await button(page, 'Random: on').isVisible());
+  });
+  await step('a picked pair keeps the usual side in front, and at random any side may be there again', async () => {
+    const turned = async (n: number) => { let y = 0; for (let i = 0; i < n; i++) { await page.waitForTimeout(150); const old = await scrambleText(page); await button(page, 'New scramble').click(); await waitFor('another one', async () => (await scrambleText(page)) !== old); await button(page, 'Show solution').click(); await page.locator('.solution-card').first().waitFor(); for (const m of await page.locator('.solution-card .moves').allInnerTexts()) if (m.startsWith('y')) y++; assert.equal(await page.locator('.first-hold').count() > 0, (await page.locator('.solution-card .moves').first().innerText()).startsWith('y')); } return y; };
+    const slot = async (name: string) => { if (await button(page, 'Options').count()) await button(page, 'Options').click(); await page.locator('.slots').getByRole('button', { name }).click(); await ready(page); await page.locator('.hint-row').waitFor(); };
+    // The one on screen and every one after it, also the one that was made ahead of time.
+    assert.ok((await turned(8)) > 0); await slot('Front left'); assert.equal(await turned(8), 0, 'one of two is picked'); await slot('Back left'); assert.equal(await turned(5), 0, 'both are'); await button(page, 'Options').click(); await button(page, 'Pick at random').click(); await page.locator('.hint-row').waitFor(); assert.ok((await turned(8)) > 0, 'at random again');
   });
   await step('the cross is at the bottom for any top and front, and its color is named', async () => {
     for (const [top, front] of [['Yellow', 'Orange'], ['Blue', 'White'], ['White', 'Green']] as [Color, Color][]) {
       await button(page, 'View').click(); await page.getByRole('group', { name: 'Top color' }).getByRole('button', { name: top }).click(); await page.getByRole('group', { name: 'Front color' }).getByRole('button', { name: front }).click(); await page.keyboard.press('Escape');
-      if (await button(page, 'Show solution').count()) await button(page, 'Show solution').click();
+      if (await button(page, 'Show solution').count()) await button(page, 'Show solution').click(); await page.locator('.solution-card').first().waitFor();
       const slots = slotsIn(await page.locator('.plan .case-title p').innerText()); assert.equal(slots.length, 2);
-      assert.ok(hasCross([...(await scrambleText(page)).split(' '), ...(await page.locator('.plan .tile').allInnerTexts())], slots, sideColors(top, front)));
+      assert.ok(hasCross([...(await scrambleText(page)).split(' '), ...usual(await solutionTiles(page, '.plan'))], slots, sideColors(top, front)));
+      // The names and the squares go with it.
+      for (const [i, card] of (await page.locator('.solution-card').all()).entries()) { const first = (await card.locator('.moves').innerText()).split(/\s+/)[0]; if (first[0] !== 'y') continue; const side = usual([first, 'F'])[0] as 'F'; assert.match(await card.innerText(), new RegExp(`${sideColors(top, front)[side]} in front`), `card ${i}`); assert.match(await card.locator('.hold i').getAttribute('style') ?? '', new RegExp(sideColors(top, front)[side], 'i')); }
     }
   });
   await step('Trainer: goes on with the Planner’s scramble, unless its solution was on screen', async () => {
-    await option(page, 'X-Cross').click(); await page.locator('.slots').getByRole('button', { name: 'Back right' }).click(); await option(page, 'Medium').click(); await ready(page);
+    if (await button(page, 'Options').count()) await button(page, 'Options').click(); await option(page, 'X-Cross').click(); await page.locator('.slots').getByRole('button', { name: 'Back right' }).click(); await ready(page);
     const fresh = await scrambleText(page); await tab(page, 'Trainer'); assert.equal(await scrambleText(page), fresh);
     assert.equal(await page.locator('.stage-goal').innerText(), 'Yellow cross\nplus back right pair'); assert.equal(await count(page), '0 solves'); assert.match(await said(page), /hold Space to start inspecting$/);
     await tab(page, 'Planner'); assert.equal(await scrambleText(page), fresh); await button(page, 'Show solution').click(); await tab(page, 'Trainer');
@@ -112,7 +144,7 @@ export async function useCross(page: Page): Promise<string[]> {
     assert.equal(await page.locator('.phase').innerText(), 'Solve'); assert.match(await page.locator('.solving').evaluate((e) => getComputedStyle(e).outline), /4px solid rgb\(57, 255, 20\)/); assert.equal(await page.locator('.timer .time').evaluate((e) => getComputedStyle(e).color), 'rgb(57, 255, 20)');
     assert.equal(await button(page, 'Show solution').count(), 0, 'not before the end');
     await page.keyboard.press('Space'); assert.equal(await count(page), '1 solve'); assert.equal(await scrambleText(page), text); assert.equal(await said(page), 'Press Space for the next scramble');
-    await button(page, 'Show solution').click(); const moves = await page.locator('.stage-hint .tile').allInnerTexts(); assert.ok(hasCross([...text.split(' '), ...moves], ['BR'], sideColors('White', 'Green')));
+    await button(page, 'Show solution').click(); const moves = await page.locator('.stage-hint .tile').allInnerTexts(); assert.equal(countOf(moves), moves.length, 'with a picked pair nothing turns the whole cube here either'); assert.ok(hasCross([...text.split(' '), ...usual(moves)], ['BR'], sideColors('White', 'Green')));
     await page.keyboard.press('Space'); await waitFor('the next one', async () => (await scrambleText(page)) !== text); assert.equal(await page.locator('.timer.idle').count(), 1, 'it does not start by itself');
     assert.match(await page.locator('.averages').innerText(), /Inspection\s*1\.\d\d/);
     await page.locator('button.solve-row').first().click(); assert.match(await page.locator('.solve-details .label').first().innerText(), /^X-Cross, inspected for 1\.\d\d$/); await button(page, 'Done').click();
@@ -126,8 +158,8 @@ export async function useCross(page: Page): Promise<string[]> {
     assert.equal(await count(page), '1 solve'); assert.equal(await scrambleText(page), text);
   });
   await step('options in the side panel: Change and Done, and each type has its own times', async () => {
-    await button(page, /^X-Cross, medium/).click(); assert.equal(await page.locator('.practicing span').last().innerText(), 'Done'); await option(page, 'Cross').click();
-    assert.equal(await page.locator('.practicing span').first().innerText(), 'Cross, medium'); await page.locator('.practicing').click(); assert.equal(await page.locator('.session-head .button').innerText(), 'Cross ▾'); assert.equal(await count(page), '0 solves');
+    await button(page, /^X-Cross, 7 or 8/).click(); assert.equal(await page.locator('.practicing span').last().innerText(), 'Done'); await option(page, 'Cross').click();
+    assert.equal(await page.locator('.practicing span').first().innerText(), 'Cross, 5 or 6'); await page.locator('.practicing').click(); assert.equal(await page.locator('.session-head .button').innerText(), 'Cross ▾'); assert.equal(await count(page), '0 solves');
     await ready(page); await solveCross(page); assert.equal(await count(page), '1 solve');
     await page.locator('.practicing').click(); await page.keyboard.press('Escape'); assert.equal(await page.locator('.cross-options').count(), 0, 'Escape closes them');
     await page.locator('.practicing').click(); await option(page, 'X-Cross').click(); await ready(page); await inspect(page); assert.equal(await page.locator('.cross-options').count(), 0, 'and so does starting'); await page.keyboard.press('Escape'); assert.equal(await count(page), '1 solve');
@@ -135,7 +167,7 @@ export async function useCross(page: Page): Promise<string[]> {
   await step('Step through it opens the solution in the Planner', async () => {
     await solveCross(page); const text = await scrambleText(page); await button(page, 'Show solution').click(); const moves = await page.locator('.stage-hint .tile').allInnerTexts();
     await button(page, 'Step through it').click(); assert.equal(await heading(page), 'Solution'); assert.equal(await scrambleText(page), text); assert.deepEqual(await page.locator('.plan .tile').allInnerTexts(), moves);
-    await button(page, 'Next move').click(); await waitFor('one move', async () => (await page.locator('.position').innerText()).startsWith('Move 1 '));
+    const whole = moves.length - countOf(moves); for (let i = 0; i <= whole; i++) { await button(page, 'Next move').click(); await waitFor(`tile ${i}`, async () => (await page.locator('.plan .tile:is(.now, .done)').count()) === i + 1 && !(await button(page, 'Pause').count())); } assert.match(await page.locator('.position').innerText(), /^Move 1 /);
     await openPage(page, 'PLL'); await openPage(page, 'Cross'); assert.match(await page.locator('.position').innerText(), /^Move 1 /, 'it is still there after another page');
     await tab(page, 'Trainer'); await waitFor('a new scramble', async () => (await scrambleText(page)) !== text);
   });
@@ -180,7 +212,7 @@ export async function useSlowScrambles(page: Page): Promise<string[]> {
     await ready(page); await page.waitForTimeout(500); await slow(1500);
     await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100); // This one was ready. The one after it is slow.
     const text = await scrambleText(page); await page.keyboard.press('ArrowRight'); assert.equal(await scrambleText(page), text);
-    if (cross) { await inspect(page, 1500); assert.equal(await scrambleText(page), text, 'during the inspection'); await page.keyboard.press('Space'); await page.waitForTimeout(300); }
+    if (cross) { assert.equal(await page.locator('.scramble.coming').count(), 1, 'it shows that another one is being made'); await inspect(page, 1500); assert.equal(await page.locator('.scramble.coming').count(), 0); assert.equal(await scrambleText(page), text, 'during the inspection'); await page.keyboard.press('Space'); await page.waitForTimeout(300); }
     else { await page.keyboard.down('Space'); await page.locator('.timer.ready').waitFor(); await page.keyboard.up('Space'); await page.waitForTimeout(1800); }
     assert.equal(await scrambleText(page), text, 'during the solve');
     await page.locator('.scramble .icon-button').last().click({ force: true, timeout: 500 }).catch(() => {}); assert.equal(await scrambleText(page), text, 'and the arrow does nothing');

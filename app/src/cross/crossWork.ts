@@ -2,7 +2,10 @@
 
 import { loadPlatform } from '../platform/platform.ts';
 import { keptWorker } from '../platform/workers.ts';
-import type { FoundCross, WantedCross } from './findPosition.ts';
+import type { Slot } from '../cases/cases.ts';
+import type { Pieces } from '../cube/pieces.ts';
+import type { FoundList, WantedList } from './find.ts';
+import type { Solution } from './list.ts';
 import { loadTables, NOT_STARTED, type TablesStatus } from './loadTables.ts';
 import type { CrossReply, CrossRequest } from './worker.ts';
 
@@ -69,8 +72,24 @@ export function openCross(withoutDownload = false): Promise<void> {
   return loading;
 }
 
-export async function findCross(wanted: WantedCross): Promise<FoundCross> {
+async function ready(): Promise<void> {
   await openCross();
   if (status.phase !== 'ready') throw new Error(status.problem ?? 'The tables are not ready.');
-  return ask<FoundCross>({ type: 'find', wanted });
+}
+
+/** The search that is running. A newer one ends it, because the options have changed since. */
+let finding: number | null = null;
+
+export async function findCross(wanted: WantedList): Promise<FoundList> {
+  await ready();
+  if (finding !== null) worker!.postMessage({ type: 'drop', id: ++lastId, which: finding } satisfies CrossRequest);
+  const found = ask<FoundList>({ type: 'find', wanted });
+  const mine = finding = lastId;
+  return found.finally(() => { if (finding === mine) finding = null; });
+}
+
+/** The nicest way to go on from here, or null when it's solved. `names` is in find.ts. */
+export async function solveHere(position: Pieces, slots: readonly Slot[], names: string): Promise<Solution | null> {
+  await ready();
+  return ask<Solution | null>({ type: 'here', position, slots, names });
 }

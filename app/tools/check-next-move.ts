@@ -1,0 +1,76 @@
+// The ring around the next move in CFOP and on the timer of beginner mode, on the finished website with the pretend smart cube, in the smallest window: where it is, where it isn't, that it moves nothing and
+// is never cut off. Usage: node tools/check-next-move.ts <dark | light> [accent] [website folder] [folder for pictures]
+import assert from 'node:assert/strict'; import { mkdirSync } from 'node:fs'; import type { Page } from 'playwright-core';
+import { DEFAULT_KEYS, type TurnKey } from '../src/keys/keys.ts'; import { chromium } from './chrome.ts'; import { addPretend, turn } from './pretend.ts'; import { serveSite } from './serve-site.ts'; import { drag } from './use-beginner.ts'; import { steps } from './use-cross.ts'; import { openPage } from './use-own.ts'; import { waitFor } from './use-page.ts'; import { seed } from './use-replay.ts'; import { connect } from './use-smart.ts'; import { ready, scrambleText, trainer } from './use-timer.ts';
+const [theme = 'dark', accent = 'neon-green', folder = 'dist', out] = process.argv.slice(2); if (out) mkdirSync(out, { recursive: true });
+const site = await serveSite(folder, 4600 + Math.floor(Math.random() * 300)); const b = await chromium.launch({ channel: 'chrome' }); const errors: string[] = [];
+async function start(settings: object, data: object = {}): Promise<Page> {
+  const p = await b.newPage({ viewport: { width: 1100, height: 700 } }); p.setDefaultTimeout(8000); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await p.addInitScript((d) => { if (!sessionStorage.getItem('pretend-desktop')) sessionStorage.setItem('pretend-desktop', JSON.stringify(d)); }, { records: {}, recordings: {}, backup: '2999-01-01', ...data, settings: { theme, accent, ...settings } }); await addPretend(p); await p.goto(site.url); await p.locator('.sidebar').waitFor(); return p;
+}
+interface Tile { text: string; cls: string; ring: boolean; cut: string; color: string; at: string }
+/** Every tile in there, whether it has the ring, and whether anything cuts the ring off. */
+const look = (p: Page, where: string): Promise<Tile[]> => p.evaluate((sel) => {
+  const accentText = document.createElement('i'); accentText.style.color = 'var(--accent-text)'; document.body.append(accentText); const wanted = getComputedStyle(accentText).color; accentText.remove();
+  return [...document.querySelectorAll<HTMLElement>(`${sel} .tile`)].map((e) => {
+    const s = getComputedStyle(e), r = e.getBoundingClientRect(); const ring = s.boxShadow === `${wanted} 0px 0px 0px 2px`; let cut = s.boxShadow !== 'none' && !ring ? `another shadow: ${s.boxShadow}` : '';
+    if (ring) {
+      for (let q = e.parentElement; q; q = q.parentElement) { const o = getComputedStyle(q); if (o.overflowX === 'visible' && o.overflowY === 'visible' && !/paint|strict|content/.test(o.contain)) continue; const z = q.getBoundingClientRect(); if (r.left - 2 < z.left || r.right + 2 > z.right || r.top - 2 < z.top || r.bottom + 2 > z.bottom) cut = `cut off by ${q.className}`; }
+      for (const o of document.querySelectorAll<HTMLElement>(`${sel} .tile`)) { if (o === e) continue; const z = o.getBoundingClientRect(); if (z.left < r.right + 2 && z.right > r.left - 2 && z.top < r.bottom + 2 && z.bottom > r.top - 2) cut = `lies on ${o.innerText}`; }
+    }
+    return { text: e.firstChild?.textContent ?? '', cls: e.className, ring, cut, color: s.color, at: [r.x, r.y, r.width, r.height].map((v) => v.toFixed(2)).join() };
+  });
+}, where);
+/** The place of the ring, or -1. Never more than one, and it moves nothing. */
+async function ring(p: Page, where: string): Promise<number> { const all = await look(p, where); const n = all.filter((t) => t.ring).length; assert.ok(n <= 1, `${n} rings`); assert.deepEqual(all.filter((t) => t.cut).map((t) => t.cut), []); return all.findIndex((t) => t.ring); }
+const places = async (p: Page, where: string) => (await look(p, where)).map((t) => t.at).join(' | ');
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first(); const shot = async (p: Page, name: string) => { if (out) { await p.mouse.move(400, 20); await p.waitForTimeout(150); await p.screenshot({ path: `${out}/${theme} ${name}.png` }); } };
+const position = (p: Page) => p.locator('.position').innerText(); const said = (p: Page) => p.locator('.timer .say').innerText(); const quarter = (m: string) => m.replace('2', '');
+
+const p = await start({ method: 'cfop' }); const { did, step } = steps(p); const S = '.scramble', A = '.moves-row';
+await step('a scramble that nobody follows has no ring', async () => { await openPage(p, 'Solve'); await ready(p); assert.equal(await ring(p, S), -1); });
+await step('OLL, F2L and PLL: the ring is on the first move, and goes along with "Next move", a click and Undo', async () => {
+  for (const name of ['OLL', 'F2L', 'PLL']) {
+    await openPage(p, name); await p.getByRole('tab', { name: 'Algorithm' }).click(); await p.locator(`${A} .tile`).first().waitFor(); const before = await places(p, A); assert.equal(await ring(p, A), 0, name);
+    await button(p, 'Next move').click(); assert.equal(await ring(p, A), 0, 'still around the one that turns'); await waitFor('the next one', async () => (await ring(p, A)) === 1); const all = await look(p, A); assert.match(all[0].cls, /now/); assert.equal(await places(p, A), before, 'nothing moved'); if (name !== 'F2L') await shot(p, `${name}, after one move`);
+    await p.locator(`${A} .tile`).nth(2).click(); assert.equal(await ring(p, A), -1, 'several on their way'); await waitFor('there', async () => (await ring(p, A)) === 3); assert.deepEqual((await look(p, A)).slice(0, 3).map((t) => /now/.test(t.cls) ? 'now' : /done/.test(t.cls) ? 'done' : t.cls), ['done', 'done', 'now']);
+    await button(p, 'Undo one move').click(); assert.equal(await ring(p, A), 2); await waitFor('undone', async () => (await position(p)).startsWith('Move 2 ') && !(await p.locator(`${A} .fills`).count())); assert.equal(await ring(p, A), 2); await button(p, 'Back to start').click(); assert.equal(await ring(p, A), 0);
+  }
+});
+await step('Play: no ring until it is paused or over, and none at the end', async () => {
+  await openPage(p, 'OLL'); await button(p, 'Back to start').click().catch(() => {}); await p.locator('h1').click(); await p.keyboard.press('Space'); for (let i = 0; i < 6; i++) { assert.equal(await ring(p, A), -1); await p.waitForTimeout(90); } await p.keyboard.press('Space'); const at = await ring(p, A); assert.ok(at >= 0, 'paused'); if (await p.locator(`${A} .fills`).count()) assert.match((await look(p, A))[at].cls, /fills/);
+  await p.keyboard.press('Space'); assert.equal(await ring(p, A), -1); await waitFor('the end', async () => (await button(p, 'Play again').count()) === 1, 15000); assert.equal(await ring(p, A), -1); await p.keyboard.press('Enter'); assert.equal(await ring(p, A), 0);
+});
+await step('hidden moves: the ring says which one, and not what it is', async () => { await p.keyboard.press('ArrowUp'); await p.waitForTimeout(100); const all = await look(p, A); assert.match(all[0].cls, /hidden/); assert.equal(all[0].color, 'rgba(0, 0, 0, 0)'); assert.equal(await ring(p, A), 0); await shot(p, 'hidden moves'); await p.keyboard.press('ArrowRight'); await waitFor('one', async () => (await ring(p, A)) === 1); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Enter'); });
+await step('the keyboard: right turns, half of a double one, a wrong one, and Backspace', async () => {
+  await p.locator('.case-row').filter({ hasText: 'OLL 45' }).first().click().catch(() => {}); await button(p, 'Controls').click(); await p.locator('.keyboard-menu [role=switch]').last().click(); await p.keyboard.press('Escape'); assert.equal(await ring(p, A), 0); const moves = (await look(p, A)).map((t) => t.text);
+  const key = (m: string) => p.keyboard.press(DEFAULT_KEYS[quarter(m) as TurnKey]); for (let i = 0; i < moves.length; i++) { for (let n = moves[i].includes('2') ? 2 : 1; n--;) { await key(moves[i]); await p.waitForTimeout(150); if (n) { assert.match((await look(p, A))[i].cls, /half/); assert.equal(await ring(p, A), i, 'half'); } } assert.equal(await ring(p, A), i + 1 < moves.length ? i + 1 : -1); if (i === 1) { const bad = moves[2][0] === 'D' ? 'L' : 'D'; await key(bad); await p.waitForTimeout(150); assert.equal(await ring(p, A), -1, 'wrong'); assert.equal(await p.locator(`${A} .bad`).count(), 1); await p.keyboard.press('Backspace'); await p.waitForTimeout(150); assert.equal(await ring(p, A), 2); } }
+  await button(p, 'Controls').click(); await p.locator('.keyboard-menu [role=switch]').last().click(); await p.keyboard.press('Escape');
+});
+await step('the mouse on the cube', async () => { await openPage(p, 'PLL'); await button(p, 'Controls').click(); await p.locator('.keyboard-menu [role=switch]').first().click(); await p.keyboard.press('Escape'); let first = ''; for (const row of await p.locator('.case-row').all()) { await row.click(); first = (await look(p, A))[0].text; if (/^[RUF]'?$/.test(first)) break; } await drag(p, first); await waitFor('the second', async () => (await ring(p, A)) === 1); await button(p, 'Controls').click(); await p.locator('.keyboard-menu [role=switch]').first().click(); await p.keyboard.press('Escape'); });
+await step('Cross: hints first, and then a ring in the solution from the start', async () => { await openPage(p, 'Cross'); await button(p, 'New scramble').click(); await p.locator('.hint-row').waitFor(); assert.equal(await ring(p, S), -1); await button(p, 'Show solution').click(); await p.locator('.solution-card').first().waitFor(); assert.equal(await ring(p, '.plan'), 0); const n = (await look(p, '.plan')).length; await shot(p, 'Cross, solution'); for (let i = 1; i <= n; i++) { await button(p, 'Next move').click(); await waitFor(`tile ${i}`, async () => (await ring(p, '.plan')) === (i < n ? i : -1)); } });
+await connect(p);
+await step('a whole scramble with the smart cube on Solve: ring, last one solid, the ones before gray, half of a double one, a wrong turn, and the end', async () => {
+  await openPage(p, 'Solve'); await waitFor('the ring', async () => (await ring(p, S)) === 0); assert.equal(await said(p), 'Turn the outlined move on your cube'); assert.equal((await look(p, S)).filter((t) => /now|done/.test(t.cls)).length, 0); const moves = (await scrambleText(p)).split(' '), before = await places(p, S); let doubles = 0; assert.ok(moves.some((m) => m.includes('2')));
+  for (const [i, m] of moves.entries()) {
+    if (m.includes('2')) { await turn(p, m[0]); await waitFor('half', async () => /half/.test((await look(p, S))[i].cls)); assert.equal(await ring(p, S), i); if (!doubles++ && i) await shot(p, 'Solve, half of a double turn'); }
+    await turn(p, quarter(m)); if (i + 1 < moves.length) { await waitFor(`move ${i + 1}`, async () => (await ring(p, S)) === i + 1); const all = await look(p, S); assert.deepEqual(all.map((t) => (/\bnow\b/.test(t.cls) ? 'now' : /\bdone\b/.test(t.cls) ? 'done' : 'open')), moves.map((_, k) => (k < i ? 'done' : k === i ? 'now' : 'open'))); assert.equal(await places(p, S), before, 'nothing moved'); }
+    if (i === 3) { const bad = "URFDLB".split('').find((f) => ![moves[3][0], moves[4][0]].includes(f) && !'UD RL FB'.split(' ').some((x) => x.includes(f) && (x.includes(moves[3][0]) || x.includes(moves[4][0]))))!; await turn(p, bad); await waitFor('red', async () => (await p.locator(`${S} .bad`).count()) === 1); assert.equal(await ring(p, S), -1); assert.match(await said(p), /Wrong turn/); await turn(p, `${bad}'`); await waitFor('the ring again', async () => (await ring(p, S)) === 4); assert.match((await look(p, S))[3].cls, /now/); await shot(p, 'Solve, after four moves'); }
+  }
+  await waitFor('the end', async () => /^Scrambled/.test(await said(p))); assert.equal(await ring(p, S), -1); assert.equal(await p.locator(`${S} .ok`).count(), moves.length);
+});
+await step('the first ring in every trainer and in the Planner, from a cube that is not solved', async () => {
+  await openPage(p, 'Settings'); await turn(p, 'R U'); for (const name of ['F2L', 'OLL', 'PLL', 'Cross']) { await trainer(p, name); await waitFor(name, async () => (await ring(p, S)) === 0); assert.equal(await said(p), 'This scramble starts from how your cube is now. Turn the outlined move'); await turn(p, quarter((await look(p, S))[0].text)); if (name === 'OLL') await shot(p, 'OLL Trainer'); }
+  await p.getByRole('tab', { name: 'Planner' }).click(); await button(p, 'New scramble').click(); await waitFor('the Planner', async () => (await ring(p, S)) === 0); await button(p, 'Show solution').click(); await p.locator('.solution-card').first().waitFor(); assert.equal(await ring(p, '.plan'), -1, 'the scramble comes first'); await shot(p, 'Cross, scramble and solution');
+  for (let i = 0; i < 80 && (await ring(p, S)) >= 0; i++) { const t = (await look(p, S))[await ring(p, S)]; await turn(p, quarter(t.text)); await p.waitForTimeout(30); } await waitFor('the solution', async () => (await ring(p, '.plan')) === 0); assert.equal(await ring(p, S), -1);
+});
+await step('an algorithm with the smart cube', async () => { await openPage(p, 'PLL'); await p.getByRole('tab', { name: 'Algorithm' }).click(); let first = ''; for (const row of await p.locator('.case-row').all()) { await row.click(); first = (await look(p, A))[0].text; if (/^[RUFLDB]'?$/.test(first)) break; } assert.equal(await ring(p, A), 0); await turn(p, first); await waitFor('the second', async () => (await ring(p, A)) === 1); });
+await p.close();
+
+const r = await start({ method: 'cfop' }, seed()); const more = steps(r);
+await more.step('a replay has no ring, standing still and playing', async () => { await openPage(r, 'Solve'); await ready(r); await button(r, 'Last solve').click(); await r.locator('.steps .step, .breakdown button').first().waitFor(); await r.locator('.steps .step, .breakdown button').nth(1).click(); await r.locator('.replay').waitFor(); for (let i = 0; i < 5; i++) { assert.equal(await r.evaluate(() => [...document.querySelectorAll('.tile')].filter((e) => getComputedStyle(e).boxShadow.includes('0px 0px 0px 2px') || e.classList.contains('next')).length), 0); await r.waitForTimeout(200); } await shot(r, 'replay'); });
+await r.close();
+
+const g = await start({ method: 'beginner', lastPages: { beginner: 'solve', cfop: 'solve' } }); const last = steps(g);
+await last.step('the timer in beginner mode has it too', async () => { await connect(g); await openPage(g, 'Solve'); await g.getByRole('tab', { name: 'Timer' }).click(); await waitFor('the ring', async () => (await ring(g, S)) === 0); assert.equal(await said(g), 'Turn the outlined move on your cube'); const moves = (await scrambleText(g)).split(' '); for (const [i, m] of moves.slice(0, 5).entries()) { await turn(g, m); await waitFor(`move ${i + 1}`, async () => (await ring(g, S)) === i + 1); assert.match((await look(g, S))[i].cls, /now/); } await shot(g, 'beginner mode, timer'); });
+const all = [...did, ...more.did, ...last.did]; console.log(all.join('\n')); console.log(`page problems: ${errors.length ? errors.join('\n') : 'none'}`); await b.close(); site.close(); process.exit(all.some((d) => d.startsWith('FAIL')) || errors.length ? 1 : 0);

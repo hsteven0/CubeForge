@@ -58,7 +58,7 @@ const parts: Record<string, () => Promise<string>> = {
   glow: () => tooSlow('F2L'),
   /** The centers that show how a smart cube is held pulse. Nobody turns, only now and then so it doesn't rest. */
   async pulse() {
-    const { page, close } = await open(true); await connect(page); await openPage(page, 'Solve'); await page.locator('.tile.now').waitFor(); const full = await still(page);
+    const { page, close } = await open(true); await connect(page); await openPage(page, 'Solve'); await page.locator('.tile.next').waitFor(); const full = await still(page);
     const moves = (await scrambleText(page)).split(' '); while (!/ on top, /.test(await page.locator('.known-hold').innerText())) { await turn(page, moves.shift()!); await page.waitForTimeout(150); }
     const watch = async (seconds: number) => { await page.evaluate(() => { (window as any).log.length = 0; }); await page.waitForTimeout(seconds * 1000); return page.evaluate(() => [...(window as any).log]) as Promise<Moment[]>; };
     const usual = await watch(6); assert.equal(steps(usual).length, 1, told(usual));

@@ -41,15 +41,20 @@ export function Sidebar({ page, method, onOpen, onMethod }: Props) {
   }, [shown.isNew, method]);
   const known = useApp((s) => s.knownSteps);
   const inOrder = (i: number) => ({ '--order': i }) as CSSProperties;
+  // The first one is Solve, and the ones below the line are for practice.
+  const cfop = PAGES_OF.cfop.map((id, i) => <button key={id} className="own" style={inOrder(i)} {...link(id)}><PatternIcon pattern={PATTERNS[id]!} />{PAGES[id].title}</button>);
   return (
     <nav className={`sidebar ${shown.isNew ? 'other-method' : ''}`} inert={useTiming()}>
       <button className="method" title="Change method" aria-haspopup="dialog" onClick={onMethod}>
         <MethodCube method={method} size={30} />
         <span>{ABOUT_METHODS[method].name}<svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><path d="M1 2.5h6L4 6.5z" /></svg></span>
       </button>
-      {method === 'cfop' ? PAGES_OF.cfop.map((id, i) => (
-        <button key={id} className="own" style={inOrder(i)} {...link(id)}><PatternIcon pattern={PATTERNS[id]!} />{PAGES[id].title}</button>
-      )) : (
+      {method === 'cfop' ? (
+        <>
+          {cfop.slice(0, 1)}
+          <div className="practice">{cfop.slice(1)}</div>
+        </>
+      ) : (
         <>
           <button className="own" style={inOrder(0)} {...link('help', page === 'help' || page === 'solve')}><PatternIcon pattern={PATTERNS.help!} />{PAGES.help.title}</button>
           <Steps page={page}>

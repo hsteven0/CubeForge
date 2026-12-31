@@ -1,6 +1,6 @@
 // Goes through nearly every state of the app in Chrome, always the same way: fixed dates, random numbers and scrambles. So two versions
 // of the app can be compared pixel by pixel, and every text can be measured. It uses the scenes of the earlier steps, and adds the rest.
-import { readFileSync } from 'node:fs'; import { chromium } from './chrome.ts'; import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
+import { readdirSync, readFileSync } from 'node:fs'; import { chromium } from './chrome.ts'; import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
 import { pretendScript } from './pretend.ts'; import type { Scene } from './scenes.ts'; import { serveSite, type Site } from './serve-site.ts'; import { inspect } from './use-cross.ts'; import { openPage } from './use-own.ts'; import { knowLikeMockup, waitFor } from './use-page.ts'; import { seed } from './use-replay.ts'; import { ready, trainer } from './use-timer.ts'; import { switchOn } from './use-keyboard.ts';
 export interface Look { theme?: string; accent?: string; width?: number; height?: number; /** Any other settings, like a cube style. */ settings?: object }
 export type Seen = (name: string, page: Page) => Promise<void>;
@@ -132,6 +132,8 @@ export async function visitPages(folder: string, port: number, look: Look, seen:
     lanes.push(lane(b.guide), lane([...b.entering, ...b.turns]), lane(b.steps), lane(b.films), lane(b.smart), lane(b.known, b.knownRecords));
   }
   if (only?.source.startsWith('beginner')) lanes.splice(0, lanes.length - 6);
+  else if (readdirSync(`${folder}/assets`).some((f) => f.endsWith('.css') && readFileSync(`${folder}/assets/${f}`, 'utf8').includes('.hint-row'))) lanes.push(async () => windows('13'));
+  if (only?.source.startsWith('13')) lanes.splice(0, lanes.length - 1);
   // Four at a time.
   const queue = [...lanes]; await Promise.all(Array.from({ length: 4 }, async () => { for (let l = queue.shift(); l; l = queue.shift()) await l().catch((e) => failed.push(`a whole lane: ${String(e).slice(0, 300)}`)); }));
   await browser.close(); site.close(); return { failed, count };

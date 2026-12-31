@@ -1,6 +1,9 @@
 // Everything heavy for the Cross page, away from the window: checking, building and using the tables.
 import { fairPick } from '../scramble/makeScramble.ts';
-import { findPosition, type FoundCross, type WantedCross } from './findPosition.ts';
+import type { Slot } from '../cases/cases.ts';
+import type { Pieces } from '../cube/pieces.ts';
+import { findList, type FoundList, solveFromHere, type WantedList } from './find.ts';
+import type { Solution } from './list.ts';
 import { CrossSolver } from './solver.ts';
 import type { TableName, Tables } from './tableInfo.ts';
 import { buildCross, buildXCross, isIntact } from './tables.ts';
@@ -8,11 +11,14 @@ import { buildCross, buildXCross, isIntact } from './tables.ts';
 export type CrossRequest =
   | { type: 'use'; id: number; name: TableName; table: ArrayBuffer }
   | { type: 'build'; id: number; name: TableName }
-  | { type: 'find'; id: number; wanted: WantedCross };
+  | { type: 'find'; id: number; wanted: WantedList }
+  | { type: 'here'; id: number; position: Pieces; slots: readonly Slot[]; names: string }
+  /** Nobody waits for this one any more. */
+  | { type: 'drop'; id: number; which: number };
 export type CrossReply =
   | { type: 'progress'; id: number; part: number }
-  /** `value` is whether the table was fine, the table that was built, or the position that was found. */
-  | { type: 'done'; id: number; value: boolean | ArrayBuffer | FoundCross }
+  /** `value` is whether the table was fine, the table that was built, or what was found. */
+  | { type: 'done'; id: number; value: boolean | ArrayBuffer | FoundList | Solution | null }
   | { type: 'failed'; id: number; problem: string };
 
 const tables: Partial<Tables> = {};
@@ -24,6 +30,14 @@ function keep(name: TableName, table: Uint8Array<ArrayBuffer>): void {
   const { cross, xcross } = tables;
   if (cross && xcross) solver = new CrossSolver({ cross, xcross });
 }
+
+const dropped = new Set<number>();
+/** Lets messages in, so a question about the cube on screen or other options don't have to wait for the next scramble. */
+const pause = () => new Promise<void>((done) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); done(); };
+  port2.postMessage(null);
+});
 
 async function work(request: CrossRequest): Promise<void> {
   const { id } = request;
@@ -37,9 +51,18 @@ async function work(request: CrossRequest): Promise<void> {
     keep(request.name, table);
     const copy = table.slice().buffer;
     reply({ type: 'done', id, value: copy }, [copy]);
-  } else {
+  } else if (request.type === 'drop') dropped.add(request.which);
+  else {
     if (!solver) throw new Error('The tables are not ready.');
-    reply({ type: 'done', id, value: findPosition(solver, request.wanted, fairPick) });
+    const both = tables as Tables;
+    if (request.type === 'here') return reply({ type: 'done', id, value: solveFromHere(both, solver, request.position, request.slots, request.names) });
+    // Several can be on their way when someone clicks through the options quickly.
+    await pause();
+    const goOn = async () => { await pause(); return !dropped.has(id); };
+    const found = dropped.has(id) ? null : await findList(both, solver, request.wanted, fairPick, goOn);
+    dropped.delete(id);
+    if (!found) throw new Error('Nobody waits for it any more.');
+    reply({ type: 'done', id, value: found });
   }
 }
 

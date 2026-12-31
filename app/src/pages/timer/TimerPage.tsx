@@ -84,7 +84,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
   const input = onScreen ? 'keyboard' : 'cube';
   const session = currentSession(history, page, input);
   const solves = solvesIn(history, session);
-  const { current, hasPrevious, problem } = useSyncExternalStore(line.subscribe, () => line.status);
+  const { current, hasPrevious, problem, isComing } = useSyncExternalStore(line.subscribe, () => line.status);
   const [phase, setPhase] = useState<Phase>('idle');
   const cube = useRef<CubeView>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -351,7 +351,7 @@ export function TimerPage({ page, line, isDone, canSkip = false, canHoldAny = fa
 
   // From the first press on, nothing may change what is being solved.
   const busy = phase !== 'idle';
-  const scramble = <ScramblePanel scramble={current} below={scrambleBelow} hasPrevious={hasPrevious} problem={problem} waiting={waiting} busy={busy} follow={onScreen ? null : follow} onPrevious={goBack} onNext={goNext} />;
+  const scramble = <ScramblePanel scramble={current} below={scrambleBelow} hasPrevious={hasPrevious} problem={problem} waiting={waiting} busy={busy} isComing={inspection !== undefined && isComing} follow={onScreen ? null : follow} onPrevious={goBack} onNext={goNext} />;
   return (
     <ReviewContext value={review}>
     <div className="with-side-panel">

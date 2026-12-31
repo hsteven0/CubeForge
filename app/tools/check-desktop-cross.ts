@@ -41,7 +41,7 @@ console.log((await useCross(app.page)).filter((l) => !l.includes('empty at first
 console.log((await useSlowScrambles(app.page)).filter((l) => l.includes('Keyboard') || l.includes('normal')).join('\n'));
 await openCrossTab(app.page, 'Trainer'); await ready(app.page);
 await app.page.locator('.practicing').click();
-for (const name of ['XX-Cross', 'Hard']) await app.page.locator('.cross-options').getByRole('button', { name, exact: true }).click();
+for (const name of ['XX-Cross', '9', '11+', 'Hard']) await app.page.locator('.cross-options').getByRole('button', { name, exact: true }).click();
 await app.page.locator('.practicing').click(); await app.page.getByRole('switch').click(); await ready(app.page); await solveCross(app.page);
 await app.close();
 
@@ -57,7 +57,7 @@ console.log(`ok    ${crosses.length} crosses were saved with their type, pairs a
 
 app = await startApp(one, exe);
 await openCrossTab(app.page, 'Trainer'); await ready(app.page);
-assert.equal(await app.page.locator('.practicing span').first().innerText(), 'XX-Cross, hard');
+assert.equal(await app.page.locator('.practicing span').first().innerText(), 'XX-Cross, up to 8, 9 or 11+, hard');
 assert.equal(await app.page.getByRole('switch').getAttribute('aria-checked'), 'true');
 assert.equal(await app.page.locator('.session-head span').innerText(), '1 solve');
 console.log('ok    options, the switch and the times of each type survive reopening');
